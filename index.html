@@ -662,15 +662,15 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     }
 
     // one 60 Hz step; returns the fastest particle speed (px/s)
-    function step() {
-      var s, i, j, n = bodies.length, m = 0, v;
-      for (s = 0; s < SUB; s++) {
+    function step(k) {                // k substeps, a full 60 Hz step if left out
+      var s, i, j, n = bodies.length, m = 0, v, K = k || SUB;
+      for (s = 0; s < K; s++) {
         world.sx += (world.tx - world.sx) * 0.3; world.sy += (world.ty - world.sy) * 0.3;
         for (i = 0; i < n; i++) integrate(bodies[i]);
         for (i = 0; i < n; i++) solve(bodies[i]);
         for (i = 0; i < n; i++) for (j = i + 1; j < n; j++) { collide(bodies[i], bodies[j]); collide(bodies[j], bodies[i]); }
         for (i = 0; i < n; i++) { for (j = 0; j < world.pegs.length; j++) peg(bodies[i], world.pegs[j]); walls(bodies[i]); if (bodies[i].down || bodies[i].touch) bodies[i].live = true; }
-        for (i = 0; i < n; i++) { v = finish(bodies[i]); if (s === SUB - 1 && v > m) m = v; }
+        for (i = 0; i < n; i++) { v = finish(bodies[i]); if (s === K - 1 && v > m) m = v; }
       }
       return Math.sqrt(m);
     }
@@ -706,7 +706,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
   var sim = Sim(), N = sim.N, world = sim.world, bodies = sim.bodies;
 
   var W = 0, HH = 0, dpr = 1, ink = '#000', paper = '#fff', darkInk = false;
-  var raf = 0, last = 0, acc = 0, still = 0, asleep = true;
+  var raf = 0, last = 0, acc = 0, still = 0, asleep = true, pace = 1, slow = false, spaceTop = 0;   // pace: how fast time runs, 1 is normal
   var MAX = 15, SIZES = [0.42, 0.36, 0.46, 0.38, 0.32], made = 0, timers = [];
 
   /* ---------- drawing: each object as shaded characters ---------- */
@@ -855,6 +855,12 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     if (puffs.length) drawPuffs();
     if (naps.length) drawNaps();
     if (dizzy.length) drawDizzy();
+    if (pace < 0.95) {                             // a quiet label while time is slowed
+      ctx.font = '600 13px "Instrument Sans", "Helvetica Neue", Arial, sans-serif'; ctx.fillStyle = ink;
+      ctx.textAlign = 'left'; ctx.globalAlpha = Math.min(1, (1 - pace) / 0.6);
+      ctx.fillText('Slow motion', world.homeL, spaceTop + 10);
+      ctx.globalAlpha = 1; ctx.textAlign = 'center';
+    }
     if (pops.length) {                             // short notes that rise and fade, like "In!"
       var now = performance.now(), k, age;
       ctx.font = '600 15px "Instrument Sans", "Helvetica Neue", Arial, sans-serif'; ctx.fillStyle = ink;
@@ -1170,12 +1176,15 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
   function frame(t) {
     raf = 0;
     var dt = Math.min((t - last) / 1000, 0.05), n = 0, v = 0;
-    last = t; acc += dt;
-    while (acc >= 1 / 60 && n < 3) { v = sim.step(); acc -= 1 / 60; n++; }
-    if (n === 3) acc = 0;
+    pace += ((slow && !game ? 0.2 : 1) - pace) * Math.min(1, dt * 8);   // ease into and out of slow motion
+    if (pace > 0.995) pace = 1;
+    last = t; acc += dt * pace;
+    var subs = Math.min(24, Math.floor(acc * 480 + 1e-6));   // 8 substeps to every 1/60 s; slowed, a few each frame keeps it smooth
+    acc = subs === 24 ? 0 : acc - subs / 480;
+    while (subs > 0) { v = sim.step(Math.min(8, subs)); subs -= 8; n++; }
     if (n) referee();
     draw();
-    if (n) still = (v < 2.5 && !world.held && !pops.length && !puffs.length && !naps.length && !dizzy.length && !(game && (net.busy > 0.6 || game.phase === 'flight' || game.phase === 'done'))) ? still + n : 0;
+    if (n) still = (v < 2.5 && pace === 1 && !world.held && !pops.length && !puffs.length && !naps.length && !dizzy.length && !(game && (net.busy > 0.6 || game.phase === 'flight' || game.phase === 'done'))) ? still + n : 0;
     if (still > 45) { asleep = true; return; }
     raf = requestAnimationFrame(frame);
   }
@@ -1207,6 +1216,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     world.w = W; world.h = HH;
     world.floor = Math.min(hr.bottom - sr.top, HH);
     world.homeL = hr.left - sr.left; world.homeR = hr.right - sr.left;
+    spaceTop = hr.top - sr.top;
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     var pw = Math.round(W * dpr), ph = Math.round(HH * dpr);
     if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; }
@@ -1342,6 +1352,17 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     if (!reduce && canvas.animate) canvas.animate([{ transform: 'none' }, { transform: 'translate(' + d[0] * 3 + 'px,' + d[1] * 3 + 'px)' }, { transform: 'none' }], 140);   // the table jolts
     wake();
   });
+
+  /* ---------- slow motion: hold the space bar and time runs at a fifth of its speed until you let go (not during the game, whose clock is real time) ---------- */
+  function onScreen() { var r = space.getBoundingClientRect(); return r.bottom > 0 && r.top < window.innerHeight; }
+  window.addEventListener('keydown', function (e) {
+    if (e.code !== 'Space' || game || e.metaKey || e.ctrlKey || e.altKey || e.target.closest('a, button, input, textarea, select, [contenteditable]') || !onScreen()) return;
+    e.preventDefault();                                  // keep the page from scrolling while it is held
+    if (!slow) { slow = true; wake(); }
+  });
+  function fast() { if (slow) { slow = false; wake(); } }
+  window.addEventListener('keyup', function (e) { if (e.code === 'Space') fast(); });
+  window.addEventListener('blur', fast);
 
   /* ---------- gusts: tap the empty floor and a puff of air pushes the toys away from that spot ---------- */
   var puffs = [];
