@@ -1134,7 +1134,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     fetchBoard();
     placeHoop();
     ui.hint.textContent = 'Shoot from behind the dotted line. Miss and you lose a life.';
-    ui.hud.hidden = false; ui.board.hidden = true;
+    ui.hud.hidden = false; ui.board.hidden = true; ui.hud.classList.remove('record');   // so the Best number does not jump again as the new round opens
     ui['toys-add'].hidden = true; ui['toys-more'].hidden = true; ui['toys-game'].hidden = false; ui['game-again'].hidden = true;
     showHud(false, false);
     serve();
