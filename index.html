@@ -150,7 +150,9 @@ a:hover { background: var(--ink); color: var(--paper); text-decoration: none; }
 .hearts .lost { animation: lose 0.5s ease-out; }
 @keyframes lose { 0% { transform: scale(1.35); } 40% { transform: scale(0.8); } 100% { transform: scale(1); } }
 .hud.hit b#made { animation: lose 0.4s ease-out; }
-@media (prefers-reduced-motion: reduce) { .hearts .lost, .hud.hit b#made { animation: none; } }
+.hud .hud-best.beat b { color: var(--ink); }                   /* this round holds the record now */
+.hud.record .hud-best b { animation: lose 0.6s ease-out; }
+@media (prefers-reduced-motion: reduce) { .hearts .lost, .hud.hit b#made, .hud.record .hud-best b { animation: none; } }
 
 .board {
   position: absolute; top: 0; left: 0; z-index: 11;            /* over the canvas, so it can be typed in */
@@ -1065,6 +1067,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
   function showHud(lost, scored) {
     var hs = ui.lives.children, i, h;
     ui.made.textContent = game.made; ui.best.textContent = Math.max(best, game.made);
+    ui.best.parentNode.classList.toggle('beat', best > 0 && game.made > best);
     for (i = 0; i < hs.length; i++) hs[i].classList.toggle('gone', i >= game.lives);
     ui.lives.setAttribute('aria-label', game.lives + (game.lives === 1 ? ' life' : ' lives') + ' left');
     if (lost && (h = hs[game.lives])) { h.classList.remove('lost'); void h.offsetWidth; h.classList.add('lost'); }
@@ -1131,7 +1134,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     fetchBoard();
     placeHoop();
     ui.hint.textContent = 'Shoot from behind the dotted line. Miss and you lose a life.';
-    ui.hud.hidden = false; ui.board.hidden = true;
+    ui.hud.hidden = false; ui.board.hidden = true; ui.hud.classList.remove('record');   // so the Best number does not jump again as the new round opens
     ui['toys-add'].hidden = true; ui['toys-more'].hidden = true; ui['toys-game'].hidden = false; ui['game-again'].hidden = true;
     showHud(false, false);
     serve();
@@ -1162,6 +1165,10 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
         game.trail.forEach(function (q) { q.made = true; });             // a make turns the dots into stars
         pops.push({ x: hoop.x0 - 4, y: hoop.y - 24, t: now, text: !b.rim ? 'Swish!' : b.glass && !b.iron ? 'Bank shot!' : 'In!' });   // nothing but net, or off the backboard alone
         if (game.streak > 1) pops.push({ x: Math.min(hoop.x0 - 4, world.w - 44), y: hoop.y - 46, t: now, text: game.streak + ' in a row' });
+        if (best > 0 && game.made === best + 1) {                    // the shot that passes the old best: say so, and the Best number jumps
+          pops.push({ x: Math.min(hoop.x0 - 4, world.w - 44), y: hoop.y - 68, t: now, text: 'New best!' });
+          ui.hud.classList.remove('record'); void ui.hud.offsetWidth; ui.hud.classList.add('record');
+        }
       } else if ((b.down && b.sp < 500) || now - game.t > 4500) {   // a miss costs a life
         game.lives--; game.streak = 0; game.phase = 'done'; game.t = now - 250; showHud(true, false); play('miss');
         pops.push({ x: Math.max(world.homeL + 24, Math.min(world.w - 24, b.cx)), y: b.cy - b.R - 12, t: now, text: 'Miss' });
