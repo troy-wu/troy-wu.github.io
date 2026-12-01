@@ -855,6 +855,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     for (var i = 0; i < bodies.length; i++) drawBody(bodies[i]);
     if (game) drawHoop();                          // rim and net go over the ball, so it drops into them
     if (puffs.length) drawPuffs();
+    if (dust.length) drawDust();
     if (naps.length) drawNaps();
     if (dizzy.length) drawDizzy();
     if (pace < 0.95) {                             // a quiet label while time is slowed
@@ -1189,9 +1190,9 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     var subs = Math.min(24, Math.floor(acc * 480 + 1e-6));   // 8 substeps to every 1/60 s; slowed, a few each frame keeps it smooth
     acc = subs === 24 ? 0 : acc - subs / 480;
     while (subs > 0) { v = sim.step(Math.min(8, subs)); subs -= 8; n++; }
-    if (n) referee();
+    if (n) { referee(); landings(); }
     draw();
-    if (n) still = (v < 2.5 && pace === 1 && !world.held && !pops.length && !puffs.length && !naps.length && !dizzy.length && !(game && (net.busy > 0.6 || game.phase === 'flight' || game.phase === 'done'))) ? still + n : 0;
+    if (n) still = (v < 2.5 && pace === 1 && !world.held && !pops.length && !puffs.length && !dust.length && !naps.length && !dizzy.length && !(game && (net.busy > 0.6 || game.phase === 'flight' || game.phase === 'done'))) ? still + n : 0;
     if (still > 45) { asleep = true; return; }
     raf = requestAnimationFrame(frame);
   }
@@ -1403,6 +1404,39 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
       q = puffs[i]; age = (now - q.t) / 450; rad = 6 + q.r * Math.sqrt(age);
       ctx.globalAlpha = 0.7 * (1 - age);
       for (k = 0; k < 18; k++) ctx.fillText(age < 0.5 ? '*' : '.', q.x + rad * Math.cos(k * 0.349), Math.min(world.floor - 4, q.y + rad * Math.sin(k * 0.349)));
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* ---------- dust: a toy that lands hard kicks up a little dust at its feet, more the harder it lands ---------- */
+  var dust = [];
+  function landings() {
+    var i, k, b, vy;
+    for (i = 0; i < bodies.length; i++) {
+      b = bodies[i];
+      if (b.down && !b.wasDown && b.fall > 650 && !game && !reduce && b.entered) {
+        var f = Math.min(1, (b.fall - 650) / 1400), lo = Infinity, hi = -Infinity;
+        for (k = 0; k < N; k++) if (b.y[k] > world.floor - 3) { lo = Math.min(lo, b.x[k]); hi = Math.max(hi, b.x[k]); }   // where it touches
+        if (lo > hi) { lo = hi = b.cx; }
+        for (k = 0; k < 4 + Math.round(6 * f); k++) {
+          var side = k % 2 ? 1 : -1;
+          dust.push({ x: side > 0 ? hi : lo, vx: side * (60 + Math.random() * 160) * (0.6 + f), vy: -(40 + Math.random() * 120) * (0.6 + f), t: performance.now() });
+        }
+        if (dust.length > 120) dust.splice(0, dust.length - 120);
+      }
+      for (vy = 0, k = 0; k < N; k++) vy += b.vy[k];
+      b.fall = vy / N; b.wasDown = b.down;                 // remember how fast it was falling, for the next frame
+    }
+  }
+  // each speck flies out low along the floor, falls back and fades
+  function drawDust() {
+    var now = performance.now(), i, q, age, s;
+    dust = dust.filter(function (q) { return now - q.t < 520; });
+    ctx.font = FONT.replace('SIZE', 12); ctx.fillStyle = ink;
+    for (i = 0; i < dust.length; i++) {
+      q = dust[i]; age = (now - q.t) / 520; s = age * 0.52;
+      ctx.globalAlpha = 0.75 * (1 - age);
+      ctx.fillText(age < 0.4 ? ',' : '.', q.x + q.vx * s, Math.min(world.floor - 3, world.floor - 3 + q.vy * s + 900 * s * s));
     }
     ctx.globalAlpha = 1;
   }
