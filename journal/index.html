@@ -294,7 +294,7 @@ a.card:hover h2 { text-decoration: underline; text-decoration-thickness: 0.07em;
     art.appendChild(prose); view.appendChild(art);
     document.title = e.title + ' – Troy Wu';
     var pager = el('nav', 'pager'); pager.setAttribute('aria-label', 'More entries');
-    [[i - 1, 'newer', 'Newer'], [i + 1, 'older', 'Older']].forEach(function (p) {
+    [[i - 1, 'newer', '← Newer'], [i + 1, 'older', 'Older →']].forEach(function (p) {
       var o = entries[p[0]]; if (!o) return;
       var a = el('a', p[1]); a.href = '?p=' + encodeURIComponent(o.slug);
       a.appendChild(el('span', 'when', p[2])); a.appendChild(el('b', '', o.title));
@@ -302,6 +302,19 @@ a.card:hover h2 { text-decoration: underline; text-decoration-thickness: 0.07em;
     });
     if (pager.children.length) view.appendChild(pager);
     readAlong();
+    flipWithKeys(pager);
+  }
+
+  /* The ← and → keys turn to the newer or older entry, like pages of a book. */
+  function flipWithKeys(pager) {
+    document.addEventListener('keydown', function (ev) {
+      if (ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.defaultPrevented) return;
+      var t = ev.target;                                         // leave the keys alone while typing or inside something that scrolls sideways
+      if (t !== document.body && t !== document.documentElement && !(t.closest && t.closest('a, button'))) return;
+      var which = { ArrowLeft: '.newer', ArrowRight: '.older' }[ev.key];
+      var a = which && pager.querySelector(which);
+      if (a) { ev.preventDefault(); location.href = a.href; }
+    });
   }
 
   /* While reading, the dots fill from left to right: empty at the top, full at the bottom. */
