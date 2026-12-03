@@ -853,7 +853,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     if (game) { drawCourt(); drawTrail(); }
     for (var i = 0; i < bodies.length; i++) drawBody(bodies[i]);
-    if (game) drawHoop();                          // rim and net go over the ball, so it drops into them
+    if (game) { drawHoop(); drawAim(); }           // rim and net go over the ball, so it drops into them
     if (puffs.length) drawPuffs();
     if (dust.length) drawDust();
     if (naps.length) drawNaps();
@@ -1134,7 +1134,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     game = { lives: LIVES, made: 0, streak: 0, ball: null, phase: 'aim', t: 0, over: false, place: -1, named: false };
     fetchBoard();
     placeHoop();
-    ui.hint.textContent = 'Shoot from behind the dotted line. Miss and you lose a life.';
+    ui.hint.textContent = 'Shoot from behind the dotted line. Miss and you lose a life.' + (keys ? ' Or aim with \u2191 \u2193 and hold the space bar.' : '');
     ui.hud.hidden = false; ui.board.hidden = true; ui.hud.classList.remove('record');   // so the Best number does not jump again as the new round opens
     ui['toys-add'].hidden = true; ui['toys-more'].hidden = true; ui['toys-game'].hidden = false; ui['game-again'].hidden = true;
     showHud(false, false);
@@ -1192,7 +1192,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     while (subs > 0) { v = sim.step(Math.min(8, subs)); subs -= 8; n++; }
     if (n) { referee(); landings(); }
     draw();
-    if (n) still = (v < 2.5 && pace === 1 && !world.held && !pops.length && !puffs.length && !dust.length && !naps.length && !dizzy.length && !(game && (net.busy > 0.6 || game.phase === 'flight' || game.phase === 'done'))) ? still + n : 0;
+    if (n) still = (v < 2.5 && pace === 1 && !world.held && !pops.length && !puffs.length && !dust.length && !naps.length && !dizzy.length && !aim.t && !(game && (net.busy > 0.6 || game.phase === 'flight' || game.phase === 'done'))) ? still + n : 0;
     if (still > 45) { asleep = true; return; }
     raf = requestAnimationFrame(frame);
   }
@@ -1360,6 +1360,55 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     if (!reduce && canvas.animate) canvas.animate([{ transform: 'none' }, { transform: 'translate(' + d[0] * 3 + 'px,' + d[1] * 3 + 'px)' }, { transform: 'none' }], 140);   // the table jolts
     wake();
   });
+
+  /* ---------- shooting from the keyboard: in the game, the up and down arrows set the arc, and the space bar winds up a shot; let go to throw ---------- */
+  var aim = { on: false, arc: 0.4, t: 0 }, keys = window.matchMedia('(hover: hover) and (pointer: fine)').matches;   // arc: 0 is flattest, 1 is a rainbow
+  function aimReady() { return game && game.ball && game.phase === 'aim' && world.held !== game.ball; }
+  function power() { var p = (performance.now() - aim.t) / 750 % 2; return p < 1 ? p : 2 - p; }   // the wind-up swings 0 to 1 and back
+  // the throw that drops the ball through the middle of the rim: the arc sets how high it peaks, from just over the rim up to just under the ceiling
+  function lob(b) {
+    var dx = Math.max(1, (hoop.x0 + hoop.x1) / 2 - b.cx), dy = b.cy - (hoop.y - 2), g = world.g;
+    var lo = dy + hoop.open, hi = Math.max(lo, b.cy - b.R - 10), top = lo + (hi - lo) * aim.arc;
+    var vy = Math.sqrt(2 * g * top), vx = dx / (vy / g + Math.sqrt(2 * (top - dy) / g));
+    return { vx: vx, vy: vy };
+  }
+  window.addEventListener('keydown', function (e) {
+    if (!game || e.metaKey || e.ctrlKey || e.altKey || e.target.closest('a, button, input, textarea, select, [contenteditable]') || !onScreen()) return;
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      aim.on = true; aim.arc = Math.max(0, Math.min(1, aim.arc + (e.key === 'ArrowUp' ? 0.1 : -0.1)));
+      wake();
+    } else if (e.code === 'Space') {
+      e.preventDefault();                                  // no scrolling, and no slow motion in the game
+      if (!aim.t && aimReady()) { aim.on = true; aim.t = performance.now(); wake(); }
+    }
+  });
+  window.addEventListener('keyup', function (e) {
+    if (e.code !== 'Space' || !aim.t) return;
+    var p = power(); aim.t = 0;
+    if (aimReady()) shoot(p);
+    wake();
+  });
+  window.addEventListener('blur', function () { aim.t = 0; });
+  // throw the waiting ball: a wind-up let go halfway is right on; less falls short, more comes in off the backboard
+  function shoot(p) {
+    var b = game.ball, k, v;
+    sim.centroid(b); v = lob(b);
+    for (k = 0; k < 2 * N; k++) { b.vx[k] = v.vx * (0.5 + p); b.vy[k] = -v.vy * (0.5 + p); }
+  }
+  // the aim: a short row of dots from the ball, filled with stars as the wind-up grows
+  function drawAim() {
+    if (!aim.on || !aimReady()) return;
+    var b = game.ball, a, i, d, fill = aim.t ? Math.round(power() * 8) : 0;
+    sim.centroid(b); a = lob(b); a = Math.atan2(a.vy, a.vx);
+    ctx.font = FONT.replace('SIZE', 13); ctx.fillStyle = ink;
+    for (i = 0; i < 8; i++) {
+      d = b.R + 10 + i * 10;
+      ctx.globalAlpha = i < fill ? 0.9 : 0.35;
+      ctx.fillText(i < fill ? '*' : '.', b.cx + d * Math.cos(a), b.cy - d * Math.sin(a));
+    }
+    ctx.globalAlpha = 1; ctx.font = FONT.replace('SIZE', fs);
+  }
 
   /* ---------- slow motion: hold the space bar and time runs at a fifth of its speed until you let go (not during the game, whose clock is real time) ---------- */
   function onScreen() { var r = space.getBoundingClientRect(); return r.bottom > 0 && r.top < window.innerHeight; }
