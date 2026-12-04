@@ -852,6 +852,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     ctx.font = FONT.replace('SIZE', fs);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     if (game) { drawCourt(); drawTrail(); }
+    drawShadows();
     for (var i = 0; i < bodies.length; i++) drawBody(bodies[i]);
     if (game) { drawHoop(); drawAim(); }           // rim and net go over the ball, so it drops into them
     if (puffs.length) drawPuffs();
@@ -1488,6 +1489,26 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
       ctx.fillText(age < 0.4 ? ',' : '.', q.x + q.vx * s, Math.min(world.floor - 3, world.floor - 3 + q.vy * s + 900 * s * s));
     }
     ctx.globalAlpha = 1;
+  }
+
+  /* ---------- shadows: anything off the ground casts a soft shadow on the floor, smaller and fainter the higher it goes ---------- */
+  function drawShadows() {
+    var i, k, b, lo, hi, top, h, f, hw, cx, t, x;
+    ctx.font = FONT.replace('SIZE', 12); ctx.fillStyle = ink;
+    for (i = 0; i < bodies.length; i++) {
+      b = bodies[i]; lo = Infinity; hi = -Infinity; top = -Infinity;
+      for (k = 0; k < N; k++) { if (b.x[k] < lo) lo = b.x[k]; if (b.x[k] > hi) hi = b.x[k]; if (b.y[k] > top) top = b.y[k]; }
+      h = world.floor - top;                                  // how far its lowest point is off the floor
+      f = 1 - h / (3 * b.R + 160);
+      if (h < 3 || f <= 0.05) continue;                       // resting things hide their own shadow anyway
+      hw = (hi - lo) / 2 * (0.4 + 0.5 * f); cx = (lo + hi) / 2;
+      ctx.globalAlpha = 0.5 * f;
+      for (x = -hw; x <= hw; x += 7) {                       // one character every 7px, about the width of one
+        t = Math.abs(x) / (hw || 1);
+        ctx.fillText(t < 0.45 ? '=' : t < 0.8 ? '-' : '.', cx + x, world.floor - 4);
+      }
+    }
+    ctx.globalAlpha = 1; ctx.font = FONT.replace('SIZE', fs);
   }
 
   /* ---------- dizzy: whirl a toy round and round, or shake it hard, and when you let go stars circle over its head ---------- */
