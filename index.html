@@ -859,6 +859,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     if (dust.length) drawDust();
     if (naps.length) drawNaps();
     if (dizzy.length) drawDizzy();
+    if (giggles.length) drawGiggles();
     if (pace < 0.95) {                             // a quiet label while time is slowed
       ctx.font = '600 13px "Instrument Sans", "Helvetica Neue", Arial, sans-serif'; ctx.fillStyle = ink;
       ctx.textAlign = 'left'; ctx.globalAlpha = Math.min(1, (1 - pace) / 0.6);
@@ -1193,7 +1194,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     while (subs > 0) { v = sim.step(Math.min(8, subs)); subs -= 8; n++; }
     if (n) { referee(); landings(); }
     draw();
-    if (n) still = (v < 2.5 && pace === 1 && !world.held && !pops.length && !puffs.length && !dust.length && !naps.length && !dizzy.length && !aim.t && !(game && (net.busy > 0.6 || game.phase === 'flight' || game.phase === 'done'))) ? still + n : 0;
+    if (n) still = (v < 2.5 && pace === 1 && !world.held && !pops.length && !puffs.length && !dust.length && !naps.length && !dizzy.length && !giggles.length && !aim.t && !(game && (net.busy > 0.6 || game.phase === 'flight' || game.phase === 'done'))) ? still + n : 0;
     if (still > 45) { asleep = true; return; }
     raf = requestAnimationFrame(frame);
   }
@@ -1629,6 +1630,49 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
       ctx.font = FONT.replace('SIZE', 12 + 5 * k);
       ctx.globalAlpha = Math.min(1, 4 * age, 3 * (1 - age));
       ctx.fillText(k < 2 ? 'z' : 'Z', q.x + 14 * age + 4 * Math.sin(age * 7), q.y - 48 * age);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* ---------- tickles: rub the mouse back and forth over a toy, without pressing, and it squirms and giggles ---------- */
+  var giggles = [], tickle = { b: null, x: 0, dir: 0, flips: [] };
+  window.addEventListener('pointermove', function (e) {
+    if (e.pointerType !== 'mouse' || e.buttons || game || pointerId !== null) return;
+    var p = local(e), b = sim.hit(p.x, p.y), now = performance.now(), dx, dir;
+    if (!b || !b.entered) { tickle.b = null; return; }
+    if (b !== tickle.b) tickle = { b: b, x: p.x, dir: 0, flips: [] };
+    dx = p.x - tickle.x;
+    if (Math.abs(dx) < 4) return;                          // ignore the tiny jitter of a resting hand
+    dir = dx > 0 ? 1 : -1; tickle.x = p.x;
+    if (tickle.dir && dir !== tickle.dir) tickle.flips.push(now);
+    tickle.dir = dir;
+    tickle.flips = tickle.flips.filter(function (t) { return now - t < 900; });
+    if (tickle.flips.length < 4 || (b.tickled && now - b.tickled < 1200)) return;   // four turns back and forth in under a second; then a moment's rest
+    b.tickled = now; tickle.flips = [];
+    giggle(b);
+  });
+  function giggle(b) {                                     // a wriggle one way then the other, and a little bounce
+    var k, s = (Math.random() < 0.5 ? -1 : 1) * 4;
+    sim.centroid(b);
+    if (!reduce) {
+      for (k = 0; k < 2 * N; k++) { b.vx[k] += -s * (b.y[k] - b.cy); b.vy[k] += -260 + s * (b.x[k] - b.cx); }
+      timers.push(setTimeout(function () { sim.centroid(b); for (k = 0; k < 2 * N; k++) { b.vx[k] += s * (b.y[k] - b.cy); b.vy[k] += -180 - s * (b.x[k] - b.cx); } wake(); }, 170));
+    }
+    giggles.push({ b: b, t: performance.now() });
+    if (giggles.length > 8) giggles.shift();
+    wake();
+  }
+  // "hee hee" rising beside the toy's head, one word after the other, and fading
+  function drawGiggles() {
+    var now = performance.now(), i, k, q, age, top;
+    giggles = giggles.filter(function (q) { return now - q.t < 1500 && bodies.indexOf(q.b) >= 0; });
+    ctx.font = '600 13px "Instrument Sans", "Helvetica Neue", Arial, sans-serif'; ctx.fillStyle = ink;
+    for (i = 0; i < giggles.length; i++) for (k = 0; k < 2; k++) {
+      q = giggles[i]; age = (now - q.t - k * 250) / 1200;
+      if (age < 0 || age > 1) continue;
+      sim.centroid(q.b); top = Math.min.apply(null, q.b.y);
+      ctx.globalAlpha = Math.min(1, 6 * age, 3 * (1 - age));
+      ctx.fillText('hee', q.b.cx + (k ? 1 : -1) * (q.b.R * 0.5 + 10), top - 10 - (reduce ? 0 : 26 * age) - k * 6);
     }
     ctx.globalAlpha = 1;
   }
