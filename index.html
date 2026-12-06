@@ -854,7 +854,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     if (game) { drawCourt(); drawTrail(); }
     drawShadows();
     for (var i = 0; i < bodies.length; i++) drawBody(bodies[i]);
-    if (game) { drawHoop(); drawAim(); }           // rim and net go over the ball, so it drops into them
+    if (game) { drawHoop(); drawAim(); drawFire(); }   // rim and net go over the ball, so it drops into them
     if (puffs.length) drawPuffs();
     if (dust.length) drawDust();
     if (naps.length) drawNaps();
@@ -1081,6 +1081,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     var r = hoop.r, b = sim.add('ball', Math.max(world.homeL + r + 8, hoop.line - hoop.open * 1.5), world.floor - r * 5, r, 0, 0);
     b.entered = true; b.live = true;
     game.ball = b; game.phase = 'aim'; game.trail = []; wake();
+    if (game.streak === 3) pops.push({ x: b.cx, y: b.cy - r - 28, t: performance.now(), text: 'On fire!' });   // three in a row: the next ball catches fire
   }
   // the path of the shot, as a dotted arc of characters that stays until the next ball
   function drawTrail() {
@@ -1131,7 +1132,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
   }
   function startGame() {
     while (timers.length) clearTimeout(timers.pop());
-    pending = 0; bodies.length = 0; world.held = null; pops = [];
+    pending = 0; bodies.length = 0; world.held = null; pops = []; embers = [];
     world.g = 2600; floatBtn.setAttribute('aria-pressed', 'false'); floatBtn.textContent = 'Float';
     game = { lives: LIVES, made: 0, streak: 0, ball: null, phase: 'aim', t: 0, over: false, place: -1, named: false };
     fetchBoard();
@@ -1143,7 +1144,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     serve();
   }
   function stopGame() {
-    game = null; net = null; world.pegs.length = 0; pops = [];
+    game = null; net = null; world.pegs.length = 0; pops = []; embers = [];
     ui.hint.textContent = 'Grab anything. Stretch it, throw it, stack it.';
     ui.hud.hidden = true; ui.board.hidden = true;
     ui['toys-add'].hidden = false; ui['toys-more'].hidden = false; ui['toys-game'].hidden = true;
@@ -1182,6 +1183,27 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     b.lastY = b.cy;
   }
 
+  // on fire: after three makes in a row the ball burns, little flames of characters rising off it, until a miss
+  var embers = [], FLAME = ['^', '^', "'", '`', '.'];
+  function drawFire() {
+    var b = game.ball, now = performance.now(), i, q, age;
+    ctx.font = FONT.replace('SIZE', 16); ctx.fillStyle = ink;
+    if (b && game.streak >= 3 && !game.over) {
+      if (reduce) {                                 // with reduced motion, a still crown of flames instead
+        for (i = -1; i <= 1; i++) { ctx.globalAlpha = i ? 0.5 : 0.8; ctx.fillText('^', b.cx + i * b.R * 0.45, b.cy - b.R - (i ? 6 : 11)); }
+      } else if (!embers.length || now - embers[embers.length - 1].t > 16) {
+        for (i = 0; i < 2; i++) embers.push({ x: b.cx + (Math.random() - 0.5) * b.R * 1.4, y: b.cy - b.R * (0.5 + Math.random() * 0.4), t: now, d: (Math.random() - 0.5) * 10 });
+      }
+    }
+    embers = embers.filter(function (q) { return now - q.t < 480; });
+    for (i = 0; i < embers.length; i++) {           // each one drifts up, thins out and fades
+      q = embers[i]; age = (now - q.t) / 480;
+      ctx.globalAlpha = 0.8 * (1 - age);
+      ctx.fillText(FLAME[Math.floor(age * FLAME.length)], q.x + q.d * age, q.y - 30 * age);
+    }
+    ctx.globalAlpha = 1; ctx.font = FONT.replace('SIZE', fs);
+  }
+
   /* ---------- loop ---------- */
   function frame(t) {
     raf = 0;
@@ -1194,7 +1216,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     while (subs > 0) { v = sim.step(Math.min(8, subs)); subs -= 8; n++; }
     if (n) { referee(); landings(); }
     draw();
-    if (n) still = (v < 2.5 && pace === 1 && !world.held && !pops.length && !puffs.length && !dust.length && !naps.length && !dizzy.length && !giggles.length && !aim.t && !(game && (net.busy > 0.6 || game.phase === 'flight' || game.phase === 'done'))) ? still + n : 0;
+    if (n) still = (v < 2.5 && pace === 1 && !world.held && !pops.length && !puffs.length && !dust.length && !naps.length && !dizzy.length && !giggles.length && !embers.length && !aim.t && !(game && (net.busy > 0.6 || game.phase === 'flight' || game.phase === 'done'))) ? still + n : 0;
     if (still > 45) { asleep = true; return; }
     raf = requestAnimationFrame(frame);
   }
