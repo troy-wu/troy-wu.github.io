@@ -312,6 +312,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
         <button type="button" data-add="box">Box</button>
         <button type="button" data-add="star">Star</button>
         <button type="button" data-add="heart">Heart</button>
+        <button type="button" data-add="cloud">Cloud</button>
       </div>
       <div class="toys" id="toys-more">
         <button type="button" id="toy-float" aria-pressed="false">Float</button>
@@ -413,6 +414,23 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
       h.puffy = false; h.dome = 0.4; h.size = 1.1;
       return h;
     })();
+    // a cloud: a few round puffs on a flat bottom, traced by walking out from the middle; it weighs next to nothing
+    KINDS.cloud = (function () {
+      var C = [[-0.7, 0.12, 0.28], [-0.3, -0.12, 0.4], [0.22, -0.3, 0.46], [0.7, 0.04, 0.36]], pts = [], k, r;
+      function inPuff(x, y) {
+        if (Math.abs(x) < 0.7 && y > 0.1 && y < 0.4) return true;
+        for (var c = 0; c < C.length; c++) if (Math.hypot(x - C[c][0], y - C[c][1]) < C[c][2]) return true;
+        return false;
+      }
+      for (k = 0; k < 120; k++) {
+        var a = k / 120 * 2 * Math.PI;
+        for (r = 1.2; r > 0 && !inPuff(r * Math.cos(a), r * Math.sin(a)); r -= 0.005) {}
+        pts.push([r * Math.cos(a), r * Math.sin(a)]);
+      }
+      var h = letter(pts);
+      h.puffy = false; h.dome = 0.45; h.size = 1.3; h.lift = 0.12;   // falls at an eighth of the pull
+      return h;
+    })();
     // the box each shape fills, at unit size, so the page can line letters up
     function shape(kind) {
       var K = KINDS[kind], i, p, o = { minx: Infinity, maxx: -Infinity, miny: Infinity, maxy: -Infinity };
@@ -436,7 +454,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     function add(kind, cx, cy, size, vx, spin) {
       var K = KINDS[kind], s = size * K.size, i, j, k, p, far = 0;
       var b = {
-        kind: kind, hole: K.hole, dome: K.dome, puffy: !!K.puffy, counter: K.counter || null, s: s, R: size, w: 1,
+        kind: kind, hole: K.hole, dome: K.dome, puffy: !!K.puffy, counter: K.counter || null, lift: K.lift || 1, s: s, R: size, w: 1,
         x: new Float64Array(P), y: new Float64Array(P), px: new Float64Array(P), py: new Float64Array(P),
         vx: new Float64Array(P), vy: new Float64Array(P), qx: new Float64Array(P), qy: new Float64Array(P),
         gw: new Float64Array(P), gx: new Float64Array(P), gy: new Float64Array(P), gs: 1, ks: K_SHAPE, ox: 0, oy: 0, ci: [], cj: [], cl: [], ca: [],
@@ -493,7 +511,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
       }
       var th = Math.atan2(s, c), co = Math.cos(th), si = Math.sin(th);
       b.th = th;
-      var ax = 0, ay = world.g;
+      var ax = 0, ay = world.g * b.lift;
       // the floor tilts back toward the toy corner, so nothing rests on the text
       if (world.g > 0 && world.held !== b) {
         if (b.cx < world.homeL + b.R) ax = Math.min(HOME_MAX, 60 + HOME_K * (world.homeL + b.R - b.cx));
@@ -716,7 +734,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
   var LX = -0.5, LY = -0.62, LZ = 0.6;     // light from the upper left, toward the viewer
   var FLOOR = 0.24;                        // never so faint that a body dissolves
   var OUTLINE = 0.28;                      // strength of the line around each object, 0 for none
-  var PATTERN = { donut: [0.07, 7, 2.2], ball: [0.1, 3, 0], box: [0, 0, 0], star: [0, 0, 0], heart: [0, 0, 0] };  // amount, count, twist
+  var PATTERN = { donut: [0.07, 7, 2.2], ball: [0.1, 3, 0], box: [0, 0, 0], star: [0, 0, 0], heart: [0, 0, 0], cloud: [0, 0, 0] };  // amount, count, twist
   var pa = 0, pf = 0, ps = 0;
   var cw = 6, ch = 11, fs = 10, buf = new Uint8Array(1), bx0 = 0, by0 = 0, bw = 0, bh = 0;
   var nx = new Float64Array(N), ny = new Float64Array(N);
