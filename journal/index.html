@@ -130,6 +130,10 @@ a.card:hover h2 { text-decoration: underline; text-decoration-thickness: 0.07em;
 .progress { position: fixed; top: 0; left: 0; right: 0; height: 4px; z-index: 5; pointer-events: none;
   background: linear-gradient(90deg, var(--ink) 4px, transparent 4px) 0 0 / 8px 4px repeat-x; clip-path: inset(0 100% 0 0); }
 .progress[hidden] { display: none; }
+/* reach the end and the dots do a wave, left to right */
+.progress.waving { background: none; clip-path: none !important; height: 12px; }
+.progress i { position: absolute; top: 0; width: 4px; height: 4px; background: var(--ink); animation: hop 0.5s ease-in-out both; }
+@keyframes hop { 50% { transform: translateY(6px); } }
 
 /* ---------- narrow screens: the note sits above the list ---------- */
 @media (max-width: 900px) {
@@ -319,13 +323,21 @@ a.card:hover h2 { text-decoration: underline; text-decoration-thickness: 0.07em;
 
   /* While reading, the dots fill from left to right: empty at the top, full at the bottom. */
   function readAlong() {
-    var bar = document.getElementById('progress'), queued = false;
+    var bar = document.getElementById('progress'), queued = false, waved = false;
     function update() {
       queued = false;
       var span = document.documentElement.scrollHeight - window.innerHeight;
       var f = span > 0 ? Math.min(1, Math.max(0, window.scrollY / span)) : 1;
       bar.hidden = span <= 4;                                    // nothing to track on a short entry
       bar.style.clipPath = 'inset(0 ' + (100 - Math.round(f * 1000) / 10) + '% 0 0)';
+      if (f >= 0.995 && !bar.hidden && !waved) { waved = true; wave(); }
+    }
+    function wave() {                                            // once per entry, and not with reduced motion
+      if (still.matches) return;
+      var n = Math.ceil(window.innerWidth / 8), i, d;
+      for (i = 0; i < n; i++) { d = el('i'); d.style.left = i * 8 + 'px'; d.style.animationDelay = Math.round(i * 900 / n) + 'ms'; bar.appendChild(d); }
+      bar.classList.add('waving');
+      setTimeout(function () { bar.classList.remove('waving'); bar.textContent = ''; }, 1500);
     }
     function ask() { if (!queued) { queued = true; requestAnimationFrame(update); } }
     window.addEventListener('scroll', ask, { passive: true });
