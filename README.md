@@ -15,7 +15,7 @@ The entry, in Markdown.
 
 Edit it in the browser here: https://github.com/troy-wu/troy-wu.github.io/edit/gh-pages/journal/entries.md
 
-While an entry is open, a row of dots along the top of the screen fills in as you scroll, to show how far through it you are.
+While an entry is open, a row of dots along the top of the screen fills in as you scroll, to show how far through it you are. Reach the end and the dots do a little wave, left to right.
 
 While an entry is open, the ← and → keys turn to the newer or older entry.
 
