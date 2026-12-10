@@ -1174,7 +1174,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     stepNet();
     var b = game.ball, now = performance.now();
     if (!b) return;
-    if (game.phase === 'aim' && b !== world.held && b.cx > hoop.line) { game.phase = 'flight'; game.t = now; b.rim = b.glass = b.iron = false; game.rang = false; game.knock = 0; }
+    if (game.phase === 'aim' && b !== world.held && b.cx > hoop.line) { game.phase = 'flight'; game.t = now; b.rim = b.glass = b.iron = false; game.rang = false; game.knock = 0; game.air = false; game.landed = b.down; }   // a ball rolled along the floor is never an air ball
     else if (game.phase === 'flight') {
       var tl = game.trail, end = tl[tl.length - 1];
       if (b.touch || (b.rim && !game.rang)) {                     // a clank each time it comes back onto the rim or board
@@ -1182,6 +1182,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
         game.knock = now; game.rang = true;
       }
       if (!end || Math.hypot(b.cx - end.x, b.cy - end.y) > 16) tl.push({ x: b.cx, y: b.cy });   // a dot every few steps of the flight
+      if (b.down && !game.landed) { game.landed = true; game.air = !b.rim; }   // touched nothing before the floor: an air ball
       if (b.lastY < hoop.y && b.cy >= hoop.y && b.cx > hoop.x0 + 2 && b.cx < hoop.x1) {
         game.made++; game.streak++; game.phase = 'done'; game.t = now; showHud(false, true); play('swish');
         game.trail.forEach(function (q) { q.made = true; });             // a make turns the dots into stars
@@ -1193,7 +1194,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
         }
       } else if ((b.down && b.sp < 500) || now - game.t > 4500) {   // a miss costs a life
         game.lives--; game.streak = 0; game.phase = 'done'; game.t = now - 250; showHud(true, false); play('miss');
-        pops.push({ x: Math.max(world.homeL + 24, Math.min(world.w - 24, b.cx)), y: b.cy - b.R - 12, t: now, text: 'Miss' });
+        pops.push({ x: Math.max(world.homeL + 44, Math.min(world.w - 44, b.cx)), y: b.cy - b.R - 12, t: now, text: game.air ? 'Air ball!' : b.iron ? 'Off the rim' : 'Miss' });
       }
     } else if (game.phase === 'done' && now - game.t > (game.lives > 0 ? 750 : 1150)) {
       if (game.lives <= 0) endRound(); else serve();
