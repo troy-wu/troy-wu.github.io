@@ -878,6 +878,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     if (naps.length) drawNaps();
     if (dizzy.length) drawDizzy();
     if (giggles.length) drawGiggles();
+    if (whees.length) drawWhees();
     if (pace < 0.95) {                             // a quiet label while time is slowed
       ctx.font = '600 13px "Instrument Sans", "Helvetica Neue", Arial, sans-serif'; ctx.fillStyle = ink;
       ctx.textAlign = 'left'; ctx.globalAlpha = Math.min(1, (1 - pace) / 0.6);
@@ -1235,7 +1236,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     while (subs > 0) { v = sim.step(Math.min(8, subs)); subs -= 8; n++; }
     if (n) { referee(); landings(); }
     draw();
-    if (n) still = (v < 2.5 && pace === 1 && !world.held && !pops.length && !puffs.length && !dust.length && !naps.length && !dizzy.length && !giggles.length && !embers.length && !aim.t && !(game && (net.busy > 0.6 || game.phase === 'flight' || game.phase === 'done'))) ? still + n : 0;
+    if (n) still = (v < 2.5 && pace === 1 && !world.held && !pops.length && !puffs.length && !dust.length && !naps.length && !dizzy.length && !giggles.length && !whees.length && !embers.length && !aim.t && !(game && (net.busy > 0.6 || game.phase === 'flight' || game.phase === 'done'))) ? still + n : 0;
     if (still > 45) { asleep = true; return; }
     raf = requestAnimationFrame(frame);
   }
@@ -1615,6 +1616,39 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
         ctx.font = FONT.replace('SIZE', Math.sin(a) > 0 ? 16 : 11);   // bigger on the near side of the ring
         ctx.fillText('*', q.b.cx + rx * Math.cos(a), top - 10 + rx * 0.32 * Math.sin(a));
       }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* ---------- wheee: fling a toy hard and it calls out as it flies, more e's the faster it goes ---------- */
+  var whees = [], flung = null;
+  window.addEventListener('pointerdown', function () { flung = game ? null : world.held; });   // the grab above has already run
+  window.addEventListener('pointerup', function (e) {
+    var b = flung, k, vx = 0, vy = 0, sp, min = e.pointerType === 'mouse' ? 1200 : 900;   // a finger has less room to fling in
+    flung = null;
+    if (!b || game || bodies.indexOf(b) < 0) return;
+    for (k = 0; k < 2 * N; k++) { vx += b.vx[k]; vy += b.vy[k]; }
+    sp = Math.hypot(vx, vy) / (2 * N);
+    if (sp < min || (b.down && vy / (2 * N) > -600)) return;   // a real throw into the air, not a nudge or a slide along the floor
+    whees = whees.filter(function (q) { return q.b !== b; });
+    whees.push({ b: b, t: performance.now(), e: 2 + Math.min(4, Math.floor((sp - min) / 600)), end: 0 });
+    wake();
+  });
+  // the word types itself out above the toy while it is in the air, then fades once it lands
+  function drawWhees() {
+    var now = performance.now(), i, q, age, top, s, a;
+    whees = whees.filter(function (q) { return bodies.indexOf(q.b) >= 0 && now - q.t < 2400 && !(q.end && now - q.end > 500); });
+    ctx.font = '600 13px "Instrument Sans", "Helvetica Neue", Arial, sans-serif'; ctx.fillStyle = ink;
+    for (i = 0; i < whees.length; i++) {
+      q = whees[i]; age = now - q.t;
+      if (!q.end && age > 150 && q.b.down) q.end = now;
+      s = 'wh' + new Array(q.e + 1).join('e') + '!';
+      if (!reduce) s = s.slice(0, Math.min(s.length, 2 + Math.floor(age / 70)));   // one letter at a time
+      a = q.end ? 1 - (now - q.end) / 500 : Math.min(1, (2400 - age) / 400);
+      sim.centroid(q.b); top = Math.min.apply(null, q.b.y) - 14;
+      if (top < 12) top = Math.max.apply(null, q.b.y) + 16;   // no room over it at the top of the page: say it underneath
+      ctx.globalAlpha = Math.max(0, a);
+      ctx.fillText(s, q.b.cx, top);
     }
     ctx.globalAlpha = 1;
   }
