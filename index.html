@@ -885,6 +885,12 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
       ctx.fillText('Slow motion', world.homeL, spaceTop + 10);
       ctx.globalAlpha = 1; ctx.textAlign = 'center';
     }
+    if (moonEnd) {                                 // and one while gravity is low, on the other side
+      ctx.font = '600 13px "Instrument Sans", "Helvetica Neue", Arial, sans-serif'; ctx.fillStyle = ink;
+      ctx.textAlign = 'right'; ctx.globalAlpha = Math.max(0.25, Math.min(1, (moonEnd - performance.now()) / 1000));
+      ctx.fillText('Moon gravity', world.homeR - (W < 861 ? 10 : 0), spaceTop + 10);   // off the tank's border on phones
+      ctx.globalAlpha = 1; ctx.textAlign = 'center';
+    }
     if (pops.length) {                             // short notes that rise and fade, like "In!"
       var now = performance.now(), k, age;
       ctx.font = '600 15px "Instrument Sans", "Helvetica Neue", Arial, sans-serif'; ctx.fillStyle = ink;
@@ -1151,7 +1157,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
   }
   function startGame() {
     while (timers.length) clearTimeout(timers.pop());
-    pending = 0; bodies.length = 0; world.held = null; pops = []; embers = [];
+    pending = 0; bodies.length = 0; world.held = null; pops = []; embers = []; moonEnd = 0; clearTimeout(moonTimer);
     world.g = 2600; floatBtn.setAttribute('aria-pressed', 'false'); floatBtn.textContent = 'Float';
     game = { lives: LIVES, made: 0, streak: 0, ball: null, phase: 'aim', t: 0, over: false, place: -1, named: false };
     fetchBoard();
@@ -1382,6 +1388,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     if (e.key.length !== 1) return;                      // letters only, so Shift and the arrows don't break a word
     typed = (typed + e.key.toLowerCase()).slice(-5);
     if (typed === 'dance') { typed = ''; dance(); return; }
+    if (typed.slice(-4) === 'moon') { typed = ''; moon(); return; }
     if (typed.slice(-4) !== 'troy') return;
     typed = '';
     WORD.forEach(function (k, n) {                       // a wave along the word
@@ -1410,6 +1417,27 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     sim.centroid(b);
     pops.push({ x: b.cx + (Math.random() - 0.5) * b.R, y: b.cy - b.R - 14, t: performance.now(), text: n % 3 ? '♪' : '♫' });
     wake();
+  }
+
+  /* ---------- moon: type M O O N and gravity drops to a sixth for a while, so everything floats up in slow, high hops ---------- */
+  var MOON = 8000, moonEnd = 0, moonTimer = 0;
+  function moon() {
+    if (game || world.g <= 0) return;                      // not in the game, and not while floating
+    var i, k, b;
+    clearTimeout(moonTimer);
+    world.g = 2600 / 6; moonEnd = performance.now() + MOON;
+    for (i = 0; i < bodies.length; i++) {                  // a little push so they lift off and you can see it
+      b = bodies[i];
+      if (!b.entered || b === world.held || reduce) continue;
+      for (k = 0; k < 2 * N; k++) b.vy[k] -= 420 + Math.random() * 140;
+    }
+    moonTimer = setTimeout(earth, MOON);
+    wake();
+  }
+  function earth() {                                       // back to normal, unless the game or Float has taken over gravity since
+    clearTimeout(moonTimer);
+    if (moonEnd && !game && world.g > 0) world.g = 2600;
+    moonEnd = 0; wake();
   }
 
   /* ---------- nudges: the arrow keys bump the toy corner like a pinball table ---------- */
@@ -1670,7 +1698,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
   });
   floatBtn.addEventListener('click', function () {
     var off = world.g > 0, i, k, b;
-    world.g = off ? 0 : 2600;
+    world.g = off ? 0 : 2600; moonEnd = 0; clearTimeout(moonTimer);   // Float or Drop also ends moon gravity
     floatBtn.setAttribute('aria-pressed', String(off));
     floatBtn.textContent = off ? 'Drop' : 'Float';
     if (off) for (i = 0; i < bodies.length; i++) {      // a small push so they lift off
@@ -1778,6 +1806,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
   }
   document.getElementById('toy-reset').addEventListener('click', function () {
     world.g = 2600; floatBtn.setAttribute('aria-pressed', 'false'); floatBtn.textContent = 'Float';
+    moonEnd = 0; clearTimeout(moonTimer);
     start();
   });
   ui['toy-play'].addEventListener('click', startGame);
