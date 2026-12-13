@@ -209,6 +209,12 @@ a.card:hover h2 { text-decoration: underline; text-decoration-thickness: 0.07em;
     for (i = 0; i < parts.length && !s; i++) { box.textContent = ''; box.appendChild(JournalDB.nodes(parts[i])); if (!box.querySelector('img')) s = box.textContent.replace(/\s+/g, ' ').trim(); }
     return s.length > 190 ? s.slice(0, 190).replace(/\s+\S*$/, '') + '…' : s;
   }
+  /* "Nov 11, 2026 · 4 min read": the date with a rough reading time, at about 230 words a minute */
+  function when(date, words) {
+    var n = (words.match(/\S+/g) || []).length, mins = Math.max(1, Math.round(n / 230)) + ' min read';
+    return date ? date + ' · ' + mins : mins;
+  }
+  function wordsOf(e) { var box = el('div'); box.appendChild(JournalDB.nodes(e.body)); return box.textContent; }
 
   /* A cover for entries without a picture: a dot-matrix pattern unique to the title. */
   var BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
@@ -261,7 +267,7 @@ a.card:hover h2 { text-decoration: underline; text-decoration-thickness: 0.07em;
     if (!e.soon) c.href = '?p=' + encodeURIComponent(e.slug);
     c.appendChild(cover(e));
     var cv = c.querySelector('canvas'); if (cv) stirOn(c, cv);
-    if (e.date && !e.soon) text.appendChild(el('span', 'when', e.date));
+    if (!e.soon) text.appendChild(el('span', 'when', when(e.date, wordsOf(e))));
     text.appendChild(el('h2', '', e.title));
     var t = taste(e); if (t) text.appendChild(el('p', 'taste', t));
     c.appendChild(text);
@@ -280,7 +286,7 @@ a.card:hover h2 { text-decoration: underline; text-decoration-thickness: 0.07em;
 
   function showEntry(entries, i) {
     var e = entries[i], art = el('article'), head = el('header', 'entry-head'), prose = el('div', 'prose');
-    if (e.date) head.appendChild(el('p', 'when', e.date));
+    var date = el('p', 'when', e.date); head.appendChild(date);
     head.appendChild(el('h1', '', e.title));
     art.appendChild(head);
     if (!e.cover) {
@@ -296,6 +302,7 @@ a.card:hover h2 { text-decoration: underline; text-decoration-thickness: 0.07em;
       break;
     }
     art.appendChild(prose); view.appendChild(art);
+    date.textContent = when(e.date, prose.textContent);       // now that the words are in, add how long they take to read
     document.title = e.title + ' – Troy Wu';
     var pager = el('nav', 'pager'); pager.setAttribute('aria-label', 'More entries');
     [[i - 1, 'newer', '← Newer'], [i + 1, 'older', 'Older →']].forEach(function (p) {
