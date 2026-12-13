@@ -17,6 +17,8 @@ Edit it in the browser here: https://github.com/troy-wu/troy-wu.github.io/edit/g
 
 While an entry is open, a row of dots along the top of the screen fills in as you scroll, to show how far through it you are. Reach the end and the dots do a little wave, left to right.
 
+Each entry's date is followed by a rough reading time ("June 2025 · 1 min read"), worked out from its word count at about 230 words a minute.
+
 While an entry is open, the ← and → keys turn to the newer or older entry.
 
 Point at one of the dot-pattern covers (or tap the banner over an open entry) and its pattern drifts slowly, like ripples on water.
