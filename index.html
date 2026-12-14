@@ -1554,7 +1554,23 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     ctx.globalAlpha = 1;
   }
 
-  /* ---------- dust: a toy that lands hard kicks up a little dust at its feet, more the harder it lands ---------- */
+  /* ---------- spins: turn the mouse wheel (or scroll a trackpad) over a toy and it spins that way, rolling off along the floor ---------- */
+  window.addEventListener('wheel', function (e) {
+    if (game || world.held || e.ctrlKey) return;           // ctrl + wheel is the browser's zoom
+    var p = local(e), b = sim.hit(p.x, p.y), k, rx, ry, L = 0, I = 0, w, top;
+    if (!b || !b.entered) return;
+    e.preventDefault();                                    // the page stays put while the toy turns
+    var d = (Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX) * (e.deltaMode === 1 ? 33 : 1);   // lines to pixels
+    sim.centroid(b);
+    for (k = 0; k < 2 * N; k++) { rx = b.x[k] - b.cx; ry = b.y[k] - b.cy; L += rx * b.vy[k] - ry * b.vx[k]; I += rx * rx + ry * ry; }
+    top = 2600 / b.R;                                      // the rim never goes faster than this, big or small
+    w = L / (I || 1);
+    w = Math.max(-top, Math.min(top, w + Math.max(-1, Math.min(1, d / 100)) * 450 / b.R)) - w;   // one notch: the rim speeds up by about 450 px/s
+    for (k = 0; k < 2 * N; k++) { b.vx[k] -= w * (b.y[k] - b.cy); b.vy[k] += w * (b.x[k] - b.cx); }
+    wake();
+  }, { passive: false });
+
+  /* ---------- dust:a toy that lands hard kicks up a little dust at its feet, more the harder it lands ---------- */
   var dust = [];
   function landings() {
     var i, k, b, vy;
