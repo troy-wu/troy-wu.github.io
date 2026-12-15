@@ -163,6 +163,12 @@ a:hover { background: var(--ink); color: var(--paper); text-decoration: none; }
 .board-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; font-size: 0.8125rem; color: var(--mute); }
 .board-score { font: 900 2.6rem/0.9 var(--font-dot); margin: 0.35rem 0 0.15rem; }
 .board-score span { font: 400 0.9375rem var(--font-text); color: var(--mute); margin-left: 0.35rem; letter-spacing: 0; }
+.board-shots { display: flex; align-items: center; gap: 0.25rem; height: 0.5rem; margin: 0.45rem 0 0.4rem; }   /* the round, shot by shot */
+.board-shots i { width: 0.4rem; height: 0.4rem; flex: none; border: 1px solid var(--ink); border-radius: 50%; animation: tally 0.25s ease-out backwards; }
+.board-shots .in { background: var(--ink); }
+.board-shots .cut { width: auto; height: auto; border: 0; border-radius: 0; line-height: 0; font-style: normal; color: var(--mute); }
+@keyframes tally { 0% { transform: scale(0); } 60% { transform: scale(1.5); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .board-shots i { animation: none; } }
 .board-note { font-size: 0.875rem; min-height: 1.3em; }
 .board-list { margin-top: 0.7rem; border-top: 1px solid var(--ink); }
 .board-list li { display: grid; grid-template-columns: 1.4rem minmax(0, 1fr) auto; align-items: center; gap: 0.5rem; min-height: 2.1rem; border-bottom: 1px solid var(--ink); }
@@ -299,6 +305,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
       <div class="board" id="board" hidden>
         <p class="board-head"><span>Game over</span><span>Top 3</span></p>
         <p class="board-score"><b id="final">0</b><span id="final-unit">made</span></p>
+        <p class="board-shots" id="board-shots" role="img"></p>
         <p class="board-note" id="board-note" aria-live="polite"></p>
         <ol class="board-list" id="board-list"></ol>
       </div>
@@ -907,7 +914,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
   /* ---------- the game: press Play basketball and shoot at a hoop on the right wall until you have missed three times ---------- */
   var LIVES = 3, TOP = 3, pops = [], game = null, best = 0, board = [], hoop = { x0: 0, x1: 0, y: 0, open: 0, r: 0, line: 0 }, net = null;
   var ui = {};
-  ['hint', 'hud', 'made', 'best', 'lives', 'board', 'final', 'final-unit', 'board-note', 'board-list', 'toys-add', 'toys-more', 'toys-game', 'game-again', 'game-stop', 'toy-play'].forEach(function (id) { ui[id] = document.getElementById(id); });
+  ['hint', 'hud', 'made', 'best', 'lives', 'board', 'final', 'final-unit', 'board-shots', 'board-note', 'board-list', 'toys-add', 'toys-more', 'toys-game', 'game-again', 'game-stop', 'toy-play'].forEach(function (id) { ui[id] = document.getElementById(id); });
   var HEART = '<svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 20.5C5 15.5 1.5 11.8 1.5 7.3 1.5 4 4 1.5 7.1 1.5c2.1 0 3.9 1.2 4.9 3 1-1.8 2.8-3 4.9-3 3.1 0 5.6 2.5 5.6 5.8 0 4.5-3.5 8.2-10.5 13.2z"/></svg>';
   ui.lives.innerHTML = new Array(LIVES + 1).join(HEART);
 
@@ -1119,6 +1126,18 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     }
     ctx.globalAlpha = 1; ctx.font = FONT.replace('SIZE', fs);
   }
+  // the round shot by shot, a filled dot for a make and an open one for a miss, dealt out one after another
+  function drawShots() {
+    var all = game.shots, from = Math.max(0, all.length - 22), row = ui['board-shots'], i, dot;   // one row: a long round shows its last shots
+    row.textContent = '';
+    if (from) { dot = document.createElement('i'); dot.className = 'cut'; dot.textContent = '\u2026'; row.appendChild(dot); }
+    for (i = from; i < all.length; i++) {
+      dot = document.createElement('i'); if (all[i]) dot.className = 'in';
+      dot.style.animationDelay = 250 + (i - from) * 70 + 'ms';
+      row.appendChild(dot);
+    }
+    row.setAttribute('aria-label', (from ? 'The last shots: ' : 'Shot by shot: ') + all.slice(from).map(function (made) { return made ? 'made' : 'missed'; }).join(', '));
+  }
   function endRound() {
     game.over = true; game.phase = 'over';
     if (game.ball) { sim.remove(game.ball); game.ball = null; }
@@ -1126,7 +1145,8 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     if (record) { best = game.made; try { localStorage.setItem('bestHoops', String(best)); } catch (err) {} }
     game.place = placeOf(game.made);
     ui.final.textContent = game.made;
-    ui['final-unit'].textContent = game.made === 1 ? 'shot made' : 'shots made';
+    ui['final-unit'].textContent = 'of ' + game.shots.length + ' shots made';
+    drawShots();
     input = showPlace(record, '');
     ui.hint.textContent = 'Out of lives. You made ' + game.made + '.';
     ui.hud.hidden = true; ui.board.hidden = false; ui['game-again'].hidden = false;
@@ -1159,7 +1179,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     while (timers.length) clearTimeout(timers.pop());
     pending = 0; bodies.length = 0; world.held = null; pops = []; embers = []; moonEnd = 0; clearTimeout(moonTimer);
     world.g = 2600; floatBtn.setAttribute('aria-pressed', 'false'); floatBtn.textContent = 'Float';
-    game = { lives: LIVES, made: 0, streak: 0, ball: null, phase: 'aim', t: 0, over: false, place: -1, named: false };
+    game = { lives: LIVES, made: 0, streak: 0, shots: [], ball: null, phase: 'aim', t: 0, over: false, place: -1, named: false };
     fetchBoard();
     placeHoop();
     ui.hint.textContent = 'Shoot from behind the dotted line. Miss and you lose a life.' + (keys ? ' Or aim with \u2191 \u2193 and hold the space bar.' : '');
@@ -1191,7 +1211,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
       if (!end || Math.hypot(b.cx - end.x, b.cy - end.y) > 16) tl.push({ x: b.cx, y: b.cy });   // a dot every few steps of the flight
       if (b.down && !game.landed) { game.landed = true; game.air = !b.rim; }   // touched nothing before the floor: an air ball
       if (b.lastY < hoop.y && b.cy >= hoop.y && b.cx > hoop.x0 + 2 && b.cx < hoop.x1) {
-        game.made++; game.streak++; game.phase = 'done'; game.t = now; showHud(false, true); play('swish');
+        game.made++; game.streak++; game.shots.push(true); game.phase = 'done'; game.t = now; showHud(false, true); play('swish');
         game.trail.forEach(function (q) { q.made = true; });             // a make turns the dots into stars
         pops.push({ x: hoop.x0 - 4, y: hoop.y - 24, t: now, text: !b.rim ? 'Swish!' : b.glass && !b.iron ? 'Bank shot!' : 'In!' });   // nothing but net, or off the backboard alone
         if (game.streak > 1) pops.push({ x: Math.min(hoop.x0 - 4, world.w - 44), y: hoop.y - 46, t: now, text: game.streak + ' in a row' });
@@ -1200,7 +1220,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
           ui.hud.classList.remove('record'); void ui.hud.offsetWidth; ui.hud.classList.add('record');
         }
       } else if ((b.down && b.sp < 500) || now - game.t > 4500) {   // a miss costs a life
-        game.lives--; game.streak = 0; game.phase = 'done'; game.t = now - 250; showHud(true, false); play('miss');
+        game.lives--; game.streak = 0; game.shots.push(false); game.phase = 'done'; game.t = now - 250; showHud(true, false); play('miss');
         pops.push({ x: Math.max(world.homeL + 44, Math.min(world.w - 44, b.cx)), y: b.cy - b.R - 12, t: now, text: game.air ? 'Air ball!' : b.iron ? 'Off the rim' : 'Miss' });
       }
     } else if (game.phase === 'done' && now - game.t > (game.lives > 0 ? 750 : 1150)) {
