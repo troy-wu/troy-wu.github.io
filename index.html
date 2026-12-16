@@ -323,6 +323,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
       </div>
       <div class="toys" id="toys-more">
         <button type="button" id="toy-float" aria-pressed="false">Float</button>
+        <button type="button" id="toy-eyes" aria-pressed="false">Eyes</button>
         <button type="button" id="toy-reset">Reset</button>
         <button type="button" id="toy-play">Play basketball</button>
       </div>
@@ -862,7 +863,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
 
   // the eye of the R: a small opening that turns with the letter
   function counterOf(b) {
-    if (!b.counter) return;
+    if (!b.counter || eyes) return;                // the eyes sit over it
     var i, sn = 0, cs = 0, dx, dy, k = b.counter;
     for (i = 0; i < 2 * N; i++) { dx = b.x[i] - b.cx; dy = b.y[i] - b.cy; sn += b.qx[i] * dy - b.qy[i] * dx; cs += b.qx[i] * dx + b.qy[i] * dy; }
     ctx.save(); ctx.translate(b.cx, b.cy); ctx.rotate(Math.atan2(sn, cs));
@@ -878,7 +879,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     if (game) { drawCourt(); drawTrail(); }
     drawShadows();
-    for (var i = 0; i < bodies.length; i++) drawBody(bodies[i]);
+    for (var i = 0; i < bodies.length; i++) { drawBody(bodies[i]); if (eyes) drawEyes(bodies[i]); }
     if (game) { drawHoop(); drawAim(); drawFire(); }   // rim and net go over the ball, so it drops into them
     if (puffs.length) drawPuffs();
     if (dust.length) drawDust();
@@ -1716,6 +1717,60 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     }
     ctx.globalAlpha = 1;
   }
+
+  /* ---------- eyes: the Eyes button gives every toy a pair that follows the pointer (or your finger), blinks now and then, and shuts for naps ---------- */
+  var eyes = false, gaze = null, glance = 0, blinkTimer = 0, eyesBtn = document.getElementById('toy-eyes');
+  // where they sit on each shape, at unit size from its middle: left, right, height, radius
+  var EYES = { T: [-0.2, 0.2, -0.33, 0.15], R: [-0.2, 0.15, -0.26, 0.15], O: [-0.17, 0.17, -0.44, 0.14], Y: [-0.31, 0.31, -0.42, 0.14],
+    donut: [-0.24, 0.24, -0.66, 0.18], ball: [-0.3, 0.3, -0.2, 0.25], box: [-0.32, 0.32, -0.25, 0.26], star: [-0.18, 0.18, -0.12, 0.16], heart: [-0.32, 0.32, -0.2, 0.22], cloud: [-0.1, 0.35, -0.2, 0.17] };
+  function drawEyes(b) {
+    var e = EYES[b.kind], now = performance.now(), i, k, qx, qy, dx, dy, xx = 0, xy = 0, yx = 0, yy = 0, sx = 0, sy = 0, sxy = 0, det, x, y, r, d, reach, look;
+    if (!e) return;
+    sim.centroid(b);
+    for (i = 0; i < 2 * N; i++) {                          // how the body is turned and stretched right now, so the eyes move with it
+      qx = b.qx[i]; qy = b.qy[i]; dx = b.x[i] - b.cx; dy = b.y[i] - b.cy;
+      xx += dx * qx; xy += dx * qy; yx += dy * qx; yy += dy * qy; sx += qx * qx; sy += qy * qy; sxy += qx * qy;
+    }
+    det = sx * sy - sxy * sxy || 1;
+    look = game ? { x: (hoop.x0 + hoop.x1) / 2, y: hoop.y } : gaze;   // in the game the ball has its eyes on the hoop
+    r = Math.max(3.5, e[3] * b.s);
+    ctx.lineWidth = Math.max(1, Math.min(2, r * 0.12)); ctx.strokeStyle = ink; ctx.lineCap = 'round';
+    for (k = 0; k < 2; k++) {
+      qx = (e[k] * sy - e[2] * sxy) / det * b.s; qy = (e[2] * sx - e[k] * sxy) / det * b.s;
+      x = b.cx + xx * qx + xy * qy; y = b.cy + yx * qx + yy * qy;
+      ctx.fillStyle = darkInk ? ink : paper;               // white with a black pupil, in both modes
+      if (dozing || b.blink > now) {                       // shut: a lid with a curved line across it
+        ctx.fillStyle = paper;
+        ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill();
+        ctx.beginPath(); ctx.arc(x, y - r * 0.35, r * 0.85, 0.5, 2.64); ctx.stroke();
+        continue;
+      }
+      ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); ctx.stroke();
+      dx = look ? look.x - x : 0; dy = look ? look.y - y : 0; d = Math.hypot(dx, dy) || 1;
+      reach = Math.min(r * 0.45, d * 0.25);                // the pupil stops short of the rim, and centres when you point right at it
+      ctx.fillStyle = darkInk ? paper : ink;
+      ctx.beginPath(); ctx.arc(x + dx / d * reach, y + dy / d * reach, r * 0.48, 0, 6.2832); ctx.fill();
+    }
+  }
+  // when nothing is moving, a glance or a blink only needs one redraw, not the whole loop
+  function peek() { if (asleep && !glance) glance = requestAnimationFrame(function () { glance = 0; draw(); }); }
+  ['pointerdown', 'pointermove'].forEach(function (type) {
+    window.addEventListener(type, function (e) { gaze = local(e); if (eyes) peek(); });
+  });
+  function blink() {                                       // one toy at a time
+    var b = bodies[Math.floor(Math.random() * bodies.length)];
+    blinkTimer = setTimeout(blink, 500 + Math.random() * 1400);
+    if (!b || document.hidden) return;
+    b.blink = performance.now() + 130;
+    peek(); setTimeout(peek, 150);
+  }
+  eyesBtn.addEventListener('click', function () {
+    eyes = !eyes;
+    eyesBtn.setAttribute('aria-pressed', String(eyes));
+    clearTimeout(blinkTimer);
+    if (eyes && !reduce) blink();
+    peek();
+  });
 
   /* ---------- the buttons ---------- */
   var floatBtn = document.getElementById('toy-float');
