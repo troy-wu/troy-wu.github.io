@@ -329,6 +329,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
       </div>
       <div class="toys" id="toys-game" hidden>
         <button type="button" id="game-again" hidden>Play again</button>
+        <button type="button" id="game-copy" aria-live="polite" hidden>Copy result</button>
         <button type="button" id="game-sound" aria-pressed="false">Sound</button>
         <button type="button" id="game-stop">Stop</button>
       </div>
@@ -915,7 +916,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
   /* ---------- the game: press Play basketball and shoot at a hoop on the right wall until you have missed three times ---------- */
   var LIVES = 3, TOP = 3, pops = [], game = null, best = 0, board = [], hoop = { x0: 0, x1: 0, y: 0, open: 0, r: 0, line: 0 }, net = null;
   var ui = {};
-  ['hint', 'hud', 'made', 'best', 'lives', 'board', 'final', 'final-unit', 'board-shots', 'board-note', 'board-list', 'toys-add', 'toys-more', 'toys-game', 'game-again', 'game-stop', 'toy-play'].forEach(function (id) { ui[id] = document.getElementById(id); });
+  ['hint', 'hud', 'made', 'best', 'lives', 'board', 'final', 'final-unit', 'board-shots', 'board-note', 'board-list', 'toys-add', 'toys-more', 'toys-game', 'game-again', 'game-copy', 'game-stop', 'toy-play'].forEach(function (id) { ui[id] = document.getElementById(id); });
   var HEART = '<svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 20.5C5 15.5 1.5 11.8 1.5 7.3 1.5 4 4 1.5 7.1 1.5c2.1 0 3.9 1.2 4.9 3 1-1.8 2.8-3 4.9-3 3.1 0 5.6 2.5 5.6 5.8 0 4.5-3.5 8.2-10.5 13.2z"/></svg>';
   ui.lives.innerHTML = new Array(LIVES + 1).join(HEART);
 
@@ -1139,6 +1140,34 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     }
     row.setAttribute('aria-label', (from ? 'The last shots: ' : 'Shot by shot: ') + all.slice(from).map(function (made) { return made ? 'made' : 'missed'; }).join(', '));
   }
+  // the Copy result button: the round as three lines of plain text, dots and all, ready to paste to a friend
+  var copyTimer = 0;
+  function resultText() {
+    var all = game.shots, from = Math.max(0, all.length - 22);
+    return 'Basketball at Troy Wu\u2019s: ' + game.made + ' of ' + all.length + ' shots made\n' +
+      (from ? '\u2026' : '') + all.slice(from).map(function (made) { return made ? '\u25cf' : '\u25cb'; }).join('') + '\nhttps://troy-wu.github.io/';
+  }
+  function copyResult() {
+    if (!game || !game.over) return;
+    var text = resultText(), round = game;
+    function said(ok) {
+      if (game !== round) return;
+      ui['game-copy'].textContent = ok ? 'Copied' : 'Could not copy';
+      clearTimeout(copyTimer);
+      copyTimer = setTimeout(function () { ui['game-copy'].textContent = 'Copy result'; }, 1800);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { said(true); }, function () { said(oldCopy(text)); });
+    else said(oldCopy(text));
+  }
+  function oldCopy(text) {                                // for browsers without the clipboard API, or that refuse it
+    var box = document.createElement('textarea'), back = document.activeElement, ok = false;
+    box.value = text; box.readOnly = true; box.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
+    document.body.appendChild(box); box.select();
+    try { ok = document.execCommand('copy'); } catch (err) {}
+    box.remove();
+    if (back && back.focus) back.focus({ preventScroll: true });
+    return ok;
+  }
   function endRound() {
     game.over = true; game.phase = 'over';
     if (game.ball) { sim.remove(game.ball); game.ball = null; }
@@ -1151,6 +1180,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     input = showPlace(record, '');
     ui.hint.textContent = 'Out of lives. You made ' + game.made + '.';
     ui.hud.hidden = true; ui.board.hidden = false; ui['game-again'].hidden = false;
+    clearTimeout(copyTimer); ui['game-copy'].textContent = 'Copy result'; ui['game-copy'].hidden = false;
     if (input) try { input.focus({ preventScroll: true }); } catch (err) {}
     var round = game;                                     // others may have scored meanwhile: check the shared board again
     fetchBoard(function (fresh) {
@@ -1185,7 +1215,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     placeHoop();
     ui.hint.textContent = 'Shoot from behind the dotted line. Miss and you lose a life.' + (keys ? ' Or aim with \u2191 \u2193 and hold the space bar.' : '');
     ui.hud.hidden = false; ui.board.hidden = true; ui.hud.classList.remove('record');   // so the Best number does not jump again as the new round opens
-    ui['toys-add'].hidden = true; ui['toys-more'].hidden = true; ui['toys-game'].hidden = false; ui['game-again'].hidden = true;
+    ui['toys-add'].hidden = true; ui['toys-more'].hidden = true; ui['toys-game'].hidden = false; ui['game-again'].hidden = ui['game-copy'].hidden = true;
     showHud(false, false);
     serve();
   }
@@ -1902,6 +1932,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
   });
   ui['toy-play'].addEventListener('click', startGame);
   ui['game-again'].addEventListener('click', startGame);
+  ui['game-copy'].addEventListener('click', copyResult);
   ui['game-stop'].addEventListener('click', stopGame);
 
   // the Sound switch for the game, off until pressed: a clank off the rim, a swish through the net, a low buzz for a miss.
