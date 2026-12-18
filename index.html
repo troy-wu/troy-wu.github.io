@@ -874,6 +874,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
   }
 
   function draw() {
+    var now0 = performance.now();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, HH);
     ctx.font = FONT.replace('SIZE', fs);
@@ -888,6 +889,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     if (dizzy.length) drawDizzy();
     if (giggles.length) drawGiggles();
     if (whees.length) drawWhees();
+    if (flakes.length || now0 < snowEnd) drawSnow();
     if (pace < 0.95) {                             // a quiet label while time is slowed
       ctx.font = '600 13px "Instrument Sans", "Helvetica Neue", Arial, sans-serif'; ctx.fillStyle = ink;
       ctx.textAlign = 'left'; ctx.globalAlpha = Math.min(1, (1 - pace) / 0.6);
@@ -1208,7 +1210,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
   }
   function startGame() {
     while (timers.length) clearTimeout(timers.pop());
-    pending = 0; bodies.length = 0; world.held = null; pops = []; embers = []; moonEnd = 0; clearTimeout(moonTimer);
+    pending = 0; bodies.length = 0; world.held = null; pops = []; embers = []; moonEnd = 0; clearTimeout(moonTimer); flakes = []; snowEnd = 0;
     world.g = 2600; floatBtn.setAttribute('aria-pressed', 'false'); floatBtn.textContent = 'Float';
     game = { lives: LIVES, made: 0, streak: 0, shots: [], ball: null, phase: 'aim', t: 0, over: false, place: -1, named: false };
     fetchBoard();
@@ -1293,7 +1295,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     while (subs > 0) { v = sim.step(Math.min(8, subs)); subs -= 8; n++; }
     if (n) { referee(); landings(); }
     draw();
-    if (n) still = (v < 2.5 && pace === 1 && !world.held && !pops.length && !puffs.length && !dust.length && !naps.length && !dizzy.length && !giggles.length && !whees.length && !embers.length && !aim.t && !(game && (net.busy > 0.6 || game.phase === 'flight' || game.phase === 'done'))) ? still + n : 0;
+    if (n) still = (v < 2.5 && pace === 1 && !world.held && !pops.length && !puffs.length && !dust.length && !naps.length && !dizzy.length && !giggles.length && !whees.length && !flakes.length && performance.now() > snowEnd && !embers.length && !aim.t && !(game && (net.busy > 0.6 || game.phase === 'flight' || game.phase === 'done'))) ? still + n : 0;
     if (still > 45) { asleep = true; return; }
     raf = requestAnimationFrame(frame);
   }
@@ -1440,6 +1442,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     typed = (typed + e.key.toLowerCase()).slice(-5);
     if (typed === 'dance') { typed = ''; dance(); return; }
     if (typed.slice(-4) === 'moon') { typed = ''; moon(); return; }
+    if (typed.slice(-4) === 'snow') { typed = ''; snow(); return; }
     if (typed.slice(-4) !== 'troy') return;
     typed = '';
     WORD.forEach(function (k, n) {                       // a wave along the word
@@ -1489,6 +1492,41 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     clearTimeout(moonTimer);
     if (moonEnd && !game && world.g > 0) world.g = 2600;
     moonEnd = 0; wake();
+  }
+
+  /* ---------- snow: type S N O W and flakes drift down over the corner for a while, settling on the toys and the floor before they melt ---------- */
+  var SNOW = 9000, snowEnd = 0, flakes = [], snowLast = 0;
+  function snow() {
+    if (game) return;
+    snowEnd = performance.now() + SNOW; snowLast = 0;
+    if (reduce) {                                          // with reduced motion, no falling: a light dusting on the floor instead
+      for (var i = 0; i < 40; i++) flakes.push({ x: world.homeL + Math.random() * (world.homeR - world.homeL), y: world.floor - 4, c: Math.random() < 0.5 ? '*' : '.', on: true, t: performance.now() });
+      snowEnd = 0;
+    }
+    wake();
+  }
+  function drawSnow() {
+    var now = performance.now(), dt = snowLast ? Math.min(0.05, (now - snowLast) / 1000) * pace : 0, i, q, b, life;
+    snowLast = now;
+    if (now < snowEnd && flakes.length < 160 && Math.random() < 0.5) {   // a new flake every other frame or so, from above the corner
+      flakes.push({ x: world.homeL + Math.random() * (world.homeR - world.homeL), y: spaceTop - 10, vy: 70 + Math.random() * 50, ph: Math.random() * 6.3, c: Math.random() < 0.6 ? '*' : '.', on: false, t: 0 });
+    }
+    ctx.font = FONT.replace('SIZE', 12); ctx.fillStyle = ink;
+    for (i = 0; i < flakes.length; i++) {
+      q = flakes[i];
+      if (!q.on) {                                         // falling, swaying side to side
+        q.y += q.vy * dt; q.ph += dt * 1.8; q.x = Math.max(world.homeL + 4, Math.min(world.homeR - 4, q.x + Math.sin(q.ph) * 22 * dt));
+        b = q.y > spaceTop ? sim.hit(q.x, q.y) : null;
+        if (b && b !== world.held) { sim.centroid(b); q.b = b; q.dx = q.x - b.cx; q.dy = q.y - b.cy; q.on = true; q.t = now; }
+        else if (q.y >= world.floor - 4) { q.y = world.floor - 4; q.on = true; q.t = now; }
+      }
+      life = q.b ? 1500 : 4000;                            // flakes on a toy melt sooner than ones on the floor
+      if (q.on && now - q.t > life) { flakes.splice(i--, 1); continue; }
+      if (q.b) { sim.centroid(q.b); q.x = q.b.cx + q.dx; q.y = q.b.cy + q.dy; }   // ride along on the toy
+      ctx.globalAlpha = q.on ? 0.8 * (1 - (now - q.t) / life) : 0.8;
+      ctx.fillText(q.c, q.x, q.y);
+    }
+    ctx.globalAlpha = 1;
   }
 
   /* ---------- nudges: the arrow keys bump the toy corner like a pinball table ---------- */
