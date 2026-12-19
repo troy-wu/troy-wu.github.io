@@ -21,6 +21,8 @@ Each entry's date is followed by a rough reading time ("June 2025 · 1 min read"
 
 While an entry is open, the ← and → keys turn to the newer or older entry.
 
+Tap the big "More about me" heading over the list and its letters hop in a wave, left to right.
+
 Point at one of the dot-pattern covers (or tap the banner over an open entry) and its pattern drifts slowly, like ripples on water.
 
 The note at the top of that file lists what you can use (pull quotes, section breaks, pictures, covers, "Soon:" placeholders, drafts). Pictures go in `journal/images/`. The text above the first title in that file is the note about me beside the list.
