@@ -134,6 +134,12 @@ a.card:hover h2 { text-decoration: underline; text-decoration-thickness: 0.07em;
 .progress.waving { background: none; clip-path: none !important; height: 12px; }
 .progress i { position: absolute; top: 0; width: 4px; height: 4px; background: var(--ink); animation: hop 0.5s ease-in-out both; }
 @keyframes hop { 50% { transform: translateY(6px); } }
+/* tap the big "More about me" and its letters hop in a wave */
+.mast .word { white-space: nowrap; }
+.mast .word span { display: inline-block; }
+.mast.hopping .word span { animation: leap 0.6s ease-in-out both; }
+@keyframes leap { 40% { transform: translateY(-0.22em); } 75% { transform: translateY(0.03em); } }
+@media (prefers-reduced-motion: reduce) { .mast.hopping .word span { animation: none; } }
 
 /* ---------- narrow screens: the note sits above the list ---------- */
 @media (max-width: 900px) {
@@ -402,6 +408,26 @@ a.card:hover h2 { text-decoration: underline; text-decoration-thickness: 0.07em;
   }).catch(function () {
     view.appendChild(el('p', 'note', 'The journal did not load. Check your connection and reload the page.'));
   });
+
+  /* Tap the big heading over the list and its letters hop in a wave, left to right. */
+  (function () {
+    var mast = document.querySelector('.mast'), n = 0, last;
+    mast.setAttribute('aria-label', mast.textContent);
+    var words = mast.textContent.split(' ');
+    mast.textContent = '';
+    words.forEach(function (w, wi) {
+      var word = el('span', 'word'); word.setAttribute('aria-hidden', 'true');
+      w.split('').forEach(function (ch) { var s = el('span', '', ch); s.style.animationDelay = (n++) * 45 + 'ms'; word.appendChild(s); last = s; });
+      if (wi) mast.appendChild(document.createTextNode(' '));
+      mast.appendChild(word);
+    });
+    mast.addEventListener('click', function () {
+      if (still.matches || (window.getSelection && String(window.getSelection()))) return;   // not while selecting the words
+      mast.classList.remove('hopping'); void mast.offsetWidth;   // start over if tapped again mid-wave
+      mast.classList.add('hopping');
+    });
+    last.addEventListener('animationend', function () { mast.classList.remove('hopping'); });
+  })();
 
   document.getElementById('theme-toggle').addEventListener('click', function () {
     var el = document.documentElement, dark = el.getAttribute('data-theme') === 'dark' || (!el.getAttribute('data-theme') && window.matchMedia('(prefers-color-scheme: dark)').matches);
