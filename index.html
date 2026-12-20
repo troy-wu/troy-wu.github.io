@@ -1293,7 +1293,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     var subs = Math.min(24, Math.floor(acc * 480 + 1e-6));   // 8 substeps to every 1/60 s; slowed, a few each frame keeps it smooth
     acc = subs === 24 ? 0 : acc - subs / 480;
     while (subs > 0) { v = sim.step(Math.min(8, subs)); subs -= 8; n++; }
-    if (n) { referee(); landings(); }
+    if (n) { referee(); landings(); towers(); }
     draw();
     if (n) still = (v < 2.5 && pace === 1 && !world.held && !pops.length && !puffs.length && !dust.length && !naps.length && !dizzy.length && !giggles.length && !whees.length && !flakes.length && performance.now() > snowEnd && !embers.length && !aim.t && !(game && (net.busy > 0.6 || game.phase === 'flight' || game.phase === 'done'))) ? still + n : 0;
     if (still > 45) { asleep = true; return; }
@@ -1690,6 +1690,40 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
       ctx.fillText(age < 0.4 ? ',' : '.', q.x + q.vx * s, Math.min(world.floor - 3, world.floor - 3 + q.vy * s + 900 * s * s));
     }
     ctx.globalAlpha = 1;
+  }
+
+  /* ---------- towers: stack three or more toys and, once the pile holds still, it calls out how high it is ---------- */
+  var tower = { h: 0, n: 0, said: 0 };
+  function towers() {
+    var list = [], i, j, k, a, b, top = null, tall = 0, mid, calm = true;
+    if (game || world.held) { tower.n = 0; return; }
+    for (i = 0; i < bodies.length; i++) {
+      b = bodies[i];
+      if (!b.entered) continue;
+      b.bx0 = b.by0 = Infinity; b.bx1 = b.by1 = -Infinity;
+      for (k = 0; k < N; k++) {                            // the outline's box
+        b.bx0 = Math.min(b.bx0, b.x[k]); b.bx1 = Math.max(b.bx1, b.x[k]);
+        b.by0 = Math.min(b.by0, b.y[k]); b.by1 = Math.max(b.by1, b.y[k]);
+      }
+      list.push(b);
+    }
+    list.sort(function (a, b) { return b.by1 - a.by1; });  // lowest first, so whatever holds a toy up is counted before it
+    for (i = 0; i < list.length; i++) {
+      a = list[i]; a.high = a.down ? 1 : 0;
+      mid = (a.bx0 + a.bx1) / 2;
+      for (j = 0; j < i; j++) {                            // a sits on b: its bottom touches b's top half, and its middle is over b
+        b = list[j];
+        if (b.high && a.by1 > b.by0 - 4 && a.by1 < (b.by0 + b.by1) / 2 && mid > b.bx0 && mid < b.bx1) a.high = Math.max(a.high, b.high + 1);
+      }
+      if (a.sp > 25) calm = false;
+      if (a.high > tall || (a.high === tall && top && a.by0 < top.by0)) { tall = a.high; top = a; }
+    }
+    if (tall < tower.said) tower.said = tall;              // it fell, or someone took the top off: building it up again counts
+    if (tall !== tower.h || !calm) { tower.h = tall; tower.n = 0; }   // it has to stand still, not just pass through
+    if (++tower.n === 20 && tall >= 3 && tall > tower.said) {   // a third of a second standing
+      tower.said = tall;
+      pops.push({ x: Math.max(world.homeL + 40, Math.min(world.w - 40, (top.bx0 + top.bx1) / 2)), y: Math.max(spaceTop + 30, top.by0 - 14), t: performance.now(), text: tall + ' high!' });
+    }
   }
 
   /* ---------- shadows: anything off the ground casts a soft shadow on the floor, smaller and fainter the higher it goes ---------- */
