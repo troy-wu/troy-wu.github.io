@@ -886,6 +886,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     for (var i = 0; i < bodies.length; i++) { drawBody(bodies[i]); if (eyes) drawEyes(bodies[i]); }
     if (game) { drawHoop(); drawAim(); drawFire(); }   // rim and net go over the ball, so it drops into them
     if (puffs.length) drawPuffs();
+    if (suck) drawInhale();
     if (dust.length) drawDust();
     if (naps.length) drawNaps();
     if (dizzy.length) drawDizzy();
@@ -1295,9 +1296,9 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     var subs = Math.min(24, Math.floor(acc * 480 + 1e-6));   // 8 substeps to every 1/60 s; slowed, a few each frame keeps it smooth
     acc = subs === 24 ? 0 : acc - subs / 480;
     while (subs > 0) { v = sim.step(Math.min(8, subs)); subs -= 8; n++; }
-    if (n) { referee(); landings(); towers(); }
+    if (n) { inhale(dt * pace); referee(); landings(); towers(); }
     draw();
-    if (n) still = (v < 2.5 && pace === 1 && !world.held && !pops.length && !puffs.length && !dust.length && !naps.length && !dizzy.length && !giggles.length && !whees.length && !flakes.length && performance.now() > snowEnd && !embers.length && !aim.t && !(game && (net.busy > 0.6 || game.phase === 'flight' || game.phase === 'done'))) ? still + n : 0;
+    if (n) still = (v < 2.5 && pace === 1 && !world.held && !suck && !pops.length && !puffs.length && !dust.length && !naps.length && !dizzy.length && !giggles.length && !whees.length && !flakes.length && performance.now() > snowEnd && !embers.length && !aim.t && !(game && (net.busy > 0.6 || game.phase === 'flight' || game.phase === 'done'))) ? still + n : 0;
     if (still > 45) { asleep = true; return; }
     raf = requestAnimationFrame(frame);
   }
@@ -1641,6 +1642,57 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
       q = puffs[i]; age = (now - q.t) / 450; rad = 6 + q.r * Math.sqrt(age);
       ctx.globalAlpha = 0.7 * (1 - age);
       for (k = 0; k < 18; k++) ctx.fillText(age < 0.5 ? '*' : '.', q.x + rad * Math.cos(k * 0.349), Math.min(world.floor - 4, q.y + rad * Math.sin(k * 0.349)));
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* ---------- breathe in: keep holding the floor after a puff and the air turns round, drawing the toys back in toward the spot ---------- */
+  var suck = null, SUCK_WAIT = 350;
+  window.addEventListener('pointerdown', function (e) {
+    if (game || world.held || suck || (e.pointerType === 'mouse' && e.button !== 0) || e.target.closest('a, button, input')) return;
+    var p = local(e), r = space.getBoundingClientRect(), s = stage.getBoundingClientRect();
+    if (p.x < r.left - s.left || p.x > r.right - s.left || p.y < r.top - s.top || p.y > world.floor) return;   // the same open floor as the puff
+    suck = { x: p.x, y: p.y, id: e.pointerId, t: performance.now() };
+  });
+  window.addEventListener('pointermove', function (e) {
+    if (!suck || e.pointerId !== suck.id) return;
+    var p = local(e);
+    suck.x = p.x; suck.y = Math.min(p.y, world.floor - 4);   // the spot follows the mouse
+  });
+  function breatheOut(e) { if (suck && e.pointerId === suck.id) { suck = null; wake(); } }
+  window.addEventListener('pointerup', breatheOut);
+  window.addEventListener('pointercancel', breatheOut);
+  window.addEventListener('blur', function () { suck = null; });
+  function inhale(dt) {                                    // each toy is steered toward the spot, and held up against gravity near it
+    if (!suck || game || performance.now() - suck.t < SUCK_WAIT) return;
+    var reach = Math.hypot(world.homeR - world.homeL, world.floor - spaceTop), i, k, b, dx, dy, d, f, ux, uy, vx, vy, sp, g;
+    for (i = 0; i < bodies.length; i++) {
+      b = bodies[i];
+      if (!b.entered || b === world.held) continue;
+      sim.centroid(b);
+      dx = suck.x - b.cx; dy = suck.y - b.cy; d = Math.hypot(dx, dy) || 1;
+      f = 1 - Math.max(0, d - b.R) / reach;
+      if (f <= 0) continue;
+      f = Math.sqrt(f);                                    // the whole corner feels it, the near side most
+      vx = 0; vy = 0;
+      for (k = 0; k < 2 * N; k++) { vx += b.vx[k]; vy += b.vy[k]; }
+      vx /= 2 * N; vy /= 2 * N;
+      sp = Math.min(520, d * 5);                           // slows as it nears the spot, so it settles there
+      g = world.g * b.lift * dt * f;
+      ux = (dx / d * sp - vx) * Math.min(1, dt * 7) * f;
+      uy = (dy / d * sp - vy) * Math.min(1, dt * 7) * f - g;
+      for (k = 0; k < 2 * N; k++) { b.vx[k] += ux; b.vy[k] += uy; }
+    }
+  }
+  // rings of dots closing in on the spot while it draws breath
+  function drawInhale() {
+    var now = performance.now(), age = now - suck.t - SUCK_WAIT, i, k, ph, rad;
+    if (age < 0 || game || reduce) return;
+    ctx.font = FONT.replace('SIZE', 13); ctx.fillStyle = ink;
+    for (i = 0; i < 2; i++) {
+      ph = (age / 700 + i / 2) % 1; rad = 8 + 70 * (1 - ph);
+      ctx.globalAlpha = 0.6 * Math.min(1, age / 300) * Math.sin(ph * Math.PI);
+      for (k = 0; k < 14; k++) ctx.fillText('.', suck.x + rad * Math.cos(k * 0.449 + i), Math.min(world.floor - 4, suck.y + rad * Math.sin(k * 0.449 + i)));
     }
     ctx.globalAlpha = 1;
   }
