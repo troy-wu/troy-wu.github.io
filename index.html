@@ -322,6 +322,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
         <button type="button" data-add="star">Star</button>
         <button type="button" data-add="heart">Heart</button>
         <button type="button" data-add="cloud">Cloud</button>
+        <button type="button" data-add="balloon">Balloon</button>
       </div>
       <div class="toys" id="toys-more">
         <button type="button" id="toy-float" aria-pressed="false">Float</button>
@@ -442,6 +443,17 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
       h.puffy = false; h.dome = 0.45; h.size = 1.3; h.lift = 0.12;   // falls at an eighth of the pull
       return h;
     })();
+    // a balloon: an oval, narrower at the bottom, with a little knot; full of helium, so it rises
+    KINDS.balloon = (function () {
+      var pts = [], k, a, d;
+      for (k = 0; k < 120; k++) {
+        a = k / 120 * 2 * Math.PI; d = (a - Math.PI / 2) / 0.13;
+        pts.push([0.78 * Math.cos(a) * (1 - 0.2 * Math.sin(a)), Math.sin(a) + 0.16 * Math.exp(-d * d)]);
+      }
+      var h = letter(pts);
+      h.puffy = false; h.dome = 0.5; h.size = 1.1; h.lift = -0.25;   // pulled up at a quarter of gravity
+      return h;
+    })();
     // the box each shape fills, at unit size, so the page can line letters up
     function shape(kind) {
       var K = KINDS[kind], i, p, o = { minx: Infinity, maxx: -Infinity, miny: Infinity, maxy: -Infinity };
@@ -450,7 +462,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     }
 
     var bodies = [];
-    var world = { w: 800, h: 600, floor: 600, homeL: 0, homeR: 800, g: 2600, held: null, tx: 0, ty: 0, sx: 0, sy: 0, pegs: [] };
+    var world = { w: 800, h: 600, floor: 600, homeL: 0, homeR: 800, g: 2600, held: null, tx: 0, ty: 0, sx: 0, sy: 0, pegs: [], roof: 0 };
 
     function area(b) {
       var A = 0, i, j, x = b.x, y = b.y;
@@ -532,8 +544,8 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
       }
       // a letter drifts back to its place in the word whenever it is let go, so the name re-forms after every throw
       if (b.slot !== null && world.g > 0 && world.held !== b) ax += Math.max(-SLOT_MAX, Math.min(SLOT_MAX, SLOT_K * (b.slot - b.cx)));
-      // letters are bottom-heavy: let go of one and it stands itself back up, so the name stays readable
-      var up = (b.puffy && world.g > 0 && world.held !== b) ? -K_UP * 80 / b.s * si : 0;
+      // letters are bottom-heavy: let go of one and it stands itself back up, so the name stays readable (a balloon hangs knot-down the same way)
+      var up = ((b.puffy || b.lift < 0) && world.g > 0 && world.held !== b) ? -K_UP * 80 / b.s * si : 0;
       for (i = 0; i < P; i++) {
         var gx = b.cx + co * b.qx[i] - si * b.qy[i], gy = b.cy + si * b.qx[i] + co * b.qy[i];
         b.vx[i] += (ax + b.ks * (gx - x[i]) - up * (y[i] - b.cy)) * H;
@@ -654,7 +666,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
       b.down = false;
       for (i = 0; i < P; i++) {
         if (y[i] > world.floor) { y[i] = world.floor; x[i] -= (x[i] - b.px[i]) * F_FLOOR; b.down = true; }
-        if (b.entered && y[i] < 0) { y[i] = 0; x[i] -= (x[i] - b.px[i]) * F_WALL; }
+        if (b.entered && y[i] < (b.lift < 0 ? world.roof : 0)) { y[i] = b.lift < 0 ? world.roof : 0; x[i] -= (x[i] - b.px[i]) * F_WALL; }
         if (x[i] < 0) { x[i] = 0; y[i] -= (y[i] - b.py[i]) * F_WALL; }
         if (x[i] > world.w) { x[i] = world.w; y[i] -= (y[i] - b.py[i]) * F_WALL; b.rim = true; b.glass = true; }
         if (y[i] < top) top = y[i];
@@ -745,7 +757,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
   var LX = -0.5, LY = -0.62, LZ = 0.6;     // light from the upper left, toward the viewer
   var FLOOR = 0.24;                        // never so faint that a body dissolves
   var OUTLINE = 0.28;                      // strength of the line around each object, 0 for none
-  var PATTERN = { donut: [0.07, 7, 2.2], ball: [0.1, 3, 0], box: [0, 0, 0], star: [0, 0, 0], heart: [0, 0, 0], cloud: [0, 0, 0] };  // amount, count, twist
+  var PATTERN = { donut: [0.07, 7, 2.2], ball: [0.1, 3, 0], box: [0, 0, 0], star: [0, 0, 0], heart: [0, 0, 0], cloud: [0, 0, 0], balloon: [0, 0, 0] };  // amount, count, twist
   var pa = 0, pf = 0, ps = 0;
   var cw = 6, ch = 11, fs = 10, buf = new Uint8Array(1), bx0 = 0, by0 = 0, bw = 0, bh = 0;
   var nx = new Float64Array(N), ny = new Float64Array(N);
@@ -883,6 +895,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     if (game) { drawCourt(); drawTrail(); }
     drawShadows();
+    drawStrings();
     for (var i = 0; i < bodies.length; i++) { drawBody(bodies[i]); if (eyes) drawEyes(bodies[i]); }
     if (game) { drawHoop(); drawAim(); drawFire(); }   // rim and net go over the ball, so it drops into them
     if (puffs.length) drawPuffs();
@@ -1331,6 +1344,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     world.floor = Math.min(hr.bottom - sr.top, HH);
     world.homeL = hr.left - sr.left; world.homeR = hr.right - sr.left;
     spaceTop = hr.top - sr.top;
+    world.roof = Math.max(0, spaceTop) + 6;             // a balloon floats up to the top of the corner, not over the page
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     var pw = Math.round(W * dpr), ph = Math.round(HH * dpr);
     if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; }
@@ -1341,7 +1355,9 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
   function spawn(kind, R, x, resting) {
     var lo = world.homeL + R + 6, hi = Math.max(lo, world.homeR - R - 6);
     if (x === undefined) x = lo + (hi - lo) * Math.random();
-    var b = sim.add(kind, x, resting ? world.floor - R * 1.3 : -R * 1.3 - 12, R, (Math.random() - 0.5) * 80, (Math.random() - 0.5) * 2);
+    var y = resting ? world.floor - R * 1.3 : -R * 1.3 - 12;
+    if (kind === 'balloon') { y = world.roof + (world.floor - world.roof) * 0.45; resting = true; }   // let go in mid-air, it rises
+    var b = sim.add(kind, x, y, R, (Math.random() - 0.5) * 80, (Math.random() - 0.5) * 2);
     if (resting) b.entered = true;
     return b;
   }
@@ -1798,6 +1814,22 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
       }
     }
     ctx.globalAlpha = 1; ctx.font = FONT.replace('SIZE', fs);
+  }
+
+  // a balloon's string: a few wiggly characters hanging from the knot, swaying as it moves
+  function drawStrings() {
+    var i, k, b, d, best, kx, ky, dx, dy, j, sway, t = reduce ? 0 : performance.now() / 300;
+    for (i = 0; i < bodies.length; i++) {
+      b = bodies[i];
+      if (b.kind !== 'balloon') continue;
+      dx = -Math.sin(b.th); dy = Math.cos(b.th); best = -Infinity;
+      for (k = 0; k < N; k++) { d = b.x[k] * dx + b.y[k] * dy; if (d > best) { best = d; kx = b.x[k]; ky = b.y[k]; } }   // the knot is the lowest point
+      for (j = 1; j <= 7; j++) {
+        sway = Math.sin(t + j * 0.8) * j * 0.5;
+        if (ky + j * 7 > world.floor) break;
+        ctx.fillText(j % 2 ? '(' : ')', kx + sway, ky + j * 7);
+      }
+    }
   }
 
   /* ---------- dizzy: whirl a toy round and round, or shake it hard, and when you let go stars circle over its head ---------- */
