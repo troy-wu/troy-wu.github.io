@@ -736,7 +736,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
       world.held = b; world.tx = world.sx = px; world.ty = world.sy = py;
     }
 
-    return { N: N, bodies: bodies, world: world, add: add, remove: remove, shape: shape, step: step, hit: hit, grab: grab, centroid: centroid, area: area };
+    return { N: N, bodies: bodies, world: world, add: add, remove: remove, shape: shape, step: step, hit: hit, grab: grab, centroid: centroid, area: area, inside: inside };
   }
   /*sim-end*/
 
@@ -901,6 +901,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     if (puffs.length) drawPuffs();
     if (suck) drawInhale();
     if (dust.length) drawDust();
+    if (shreds.length) drawShreds();
     if (naps.length) drawNaps();
     if (dizzy.length) drawDizzy();
     if (giggles.length) drawGiggles();
@@ -1309,9 +1310,9 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     var subs = Math.min(24, Math.floor(acc * 480 + 1e-6));   // 8 substeps to every 1/60 s; slowed, a few each frame keeps it smooth
     acc = subs === 24 ? 0 : acc - subs / 480;
     while (subs > 0) { v = sim.step(Math.min(8, subs)); subs -= 8; n++; }
-    if (n) { inhale(dt * pace); referee(); landings(); towers(); }
+    if (n) { inhale(dt * pace); referee(); landings(); towers(); popping(); }
     draw();
-    if (n) still = (v < 2.5 && pace === 1 && !world.held && !suck && !pops.length && !puffs.length && !dust.length && !naps.length && !dizzy.length && !giggles.length && !whees.length && !flakes.length && performance.now() > snowEnd && !embers.length && !aim.t && !(game && (net.busy > 0.6 || game.phase === 'flight' || game.phase === 'done'))) ? still + n : 0;
+    if (n) still = (v < 2.5 && pace === 1 && !world.held && !suck && !pops.length && !puffs.length && !dust.length && !shreds.length && !naps.length && !dizzy.length && !giggles.length && !whees.length && !flakes.length && performance.now() > snowEnd && !embers.length && !aim.t && !(game && (net.busy > 0.6 || game.phase === 'flight' || game.phase === 'done'))) ? still + n : 0;
     if (still > 45) { asleep = true; return; }
     raf = requestAnimationFrame(frame);
   }
@@ -1794,6 +1795,54 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
       tower.said = tall;
       pops.push({ x: Math.max(world.homeL + 40, Math.min(world.w - 40, (top.bx0 + top.bx1) / 2)), y: Math.max(spaceTop + 30, top.by0 - 14), t: performance.now(), text: tall + ' high!' });
     }
+  }
+
+  /* ---------- pop: poke a balloon with one of the star's points and it bursts, and the other toys jump at the bang ---------- */
+  var shreds = [];
+  function popping() {
+    var i, j, k, s, b, tx, ty, d, svx, svy, bvx, bvy;
+    if (game) return;
+    for (i = 0; i < bodies.length; i++) {
+      s = bodies[i];
+      if (s.kind !== 'star') continue;
+      for (j = 0; j < bodies.length; j++) {
+        b = bodies[j];
+        if (b.kind !== 'balloon' || Math.hypot(b.cx - s.cx, b.cy - s.cy) > b.rmax + s.rmax) continue;
+        for (svx = svy = bvx = bvy = 0, k = 0; k < N; k++) { svx += s.vx[k] / N; svy += s.vy[k] / N; bvx += b.vx[k] / N; bvy += b.vy[k] / N; }
+        // a gentle touch only bumps it; a point pressed in by hand, or coming in fast, pops it
+        if (world.held !== s && world.held !== b && Math.hypot(svx - bvx, svy - bvy) < 200) continue;
+        for (k = 0; k < N; k++) {
+          if (Math.hypot(s.qx[k], s.qy[k]) < s.R * 0.92) continue;   // only the five points are sharp
+          d = Math.hypot(b.cx - s.x[k], b.cy - s.y[k]) || 1;
+          tx = s.x[k] + (b.cx - s.x[k]) * 5 / d; ty = s.y[k] + (b.cy - s.y[k]) * 5 / d;   // a step in from the tip, since contact pushes the edges apart
+          if (sim.inside(b, tx, ty)) { burst(b); return; }
+        }
+      }
+    }
+  }
+  function burst(b) {
+    var k, a, now = performance.now();
+    sim.remove(b);
+    pops.push({ x: Math.max(world.homeL + 30, Math.min(world.w - 30, b.cx)), y: Math.max(spaceTop + 30, b.cy - b.R * 0.6), t: now, text: 'Pop!' });
+    if (!reduce) for (k = 0; k < 12; k++) {                // bits of rubber fly out from where it was, and fall
+      a = k / 12 * 2 * Math.PI + Math.random() * 0.4;
+      shreds.push({ x: b.cx, y: b.cy, vx: Math.cos(a) * (160 + Math.random() * 180), vy: Math.sin(a) * (160 + Math.random() * 180) - 80, c: '~\',`'[k % 4], t: now });
+    }
+    bodies.forEach(function (o) {                          // the bang makes everyone jump, a beat apart
+      if (o.entered) timers.push(setTimeout(function () { startle(o); }, reduce ? 0 : 20 + Math.random() * 120));
+    });
+    wake();
+  }
+  function drawShreds() {
+    var now = performance.now(), i, q, s;
+    shreds = shreds.filter(function (q) { return now - q.t < 700; });
+    ctx.font = FONT.replace('SIZE', 12); ctx.fillStyle = ink;
+    for (i = 0; i < shreds.length; i++) {
+      q = shreds[i]; s = (now - q.t) / 1000;
+      ctx.globalAlpha = 0.8 * (1 - s / 0.7);
+      ctx.fillText(q.c, q.x + q.vx * s, Math.min(world.floor - 3, q.y + q.vy * s + 700 * s * s));
+    }
+    ctx.globalAlpha = 1; ctx.font = FONT.replace('SIZE', fs);
   }
 
   /* ---------- shadows: anything off the ground casts a soft shadow on the floor, smaller and fainter the higher it goes ---------- */
