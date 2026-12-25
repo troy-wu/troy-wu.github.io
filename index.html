@@ -1101,21 +1101,31 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     d = Math.sqrt(best) || 1e-6;
     net.x[i] += qx * (1 + 1.5 / d); net.y[i] += qy * (1 + 1.5 / d);
   }
+  // a hard knock on the rim or board makes the hoop shudder for a moment, more the faster the ball came in
+  var shake = { t: -1e9, a: 0 };
+  function jolt(sp) { shake.t = performance.now(); shake.a = Math.max(1.5, Math.min(6, (sp || 0) / 250)); }
+  function wobble() {
+    var age = (performance.now() - shake.t) / 450;
+    return reduce || age >= 1 ? 0 : shake.a * (1 - age) * (1 - age) * Math.sin(age * 34);
+  }
   function drawCourt() {                            // the shooting line, and the backboard on the wall
     ctx.strokeStyle = ink; ctx.lineCap = 'butt';
     ctx.globalAlpha = 0.4; ctx.lineWidth = 1; ctx.setLineDash([3, 6]);
     ctx.beginPath(); ctx.moveTo(hoop.line, Math.max(0, hoop.y - hoop.open * 1.6)); ctx.lineTo(hoop.line, world.floor); ctx.stroke();
     ctx.setLineDash([]); ctx.globalAlpha = 1; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(hoop.x1 - 2, hoop.y - hoop.open * 0.95); ctx.lineTo(hoop.x1 - 2, hoop.y + 10); ctx.stroke();
+    var w = wobble() * 0.5;                         // the board rattles a little less than the rim
+    ctx.beginPath(); ctx.moveTo(hoop.x1 - 2, hoop.y - hoop.open * 0.95 + w); ctx.lineTo(hoop.x1 - 2, hoop.y + 10 + w); ctx.stroke();
   }
   function drawHoop() {
     var c = net.cols, n = net.x.length, l, a, b;
+    ctx.save(); ctx.translate(0, wobble());           // rim and net shudder together (only drawn; the ball still meets the real rim)
     ctx.strokeStyle = ink; ctx.lineCap = 'round';
     ctx.globalAlpha = 0.55; ctx.lineWidth = 1; ctx.beginPath();
     for (l = 0; l < net.links.length; l++) { a = net.links[l][0]; b = net.links[l][1]; ctx.moveTo(net.x[a], net.y[a]); ctx.lineTo(net.x[b], net.y[b]); }
     ctx.stroke();
     ctx.globalAlpha = 1; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(hoop.x0, hoop.y); ctx.lineTo(hoop.x1, hoop.y); ctx.stroke();
     ctx.fillStyle = ink; ctx.beginPath(); ctx.arc(hoop.x0, hoop.y, 4, 0, 6.2832); ctx.fill();
+    ctx.restore();
     ctx.font = FONT.replace('SIZE', fs); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   }
 
@@ -1255,7 +1265,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     else if (game.phase === 'flight') {
       var tl = game.trail, end = tl[tl.length - 1];
       if (b.touch || (b.rim && !game.rang)) {                     // a clank each time it comes back onto the rim or board
-        if (now - game.knock > 180) play('clank');
+        if (now - game.knock > 180) { play('clank'); jolt(b.sp); }
         game.knock = now; game.rang = true;
       }
       if (!end || Math.hypot(b.cx - end.x, b.cy - end.y) > 16) tl.push({ x: b.cx, y: b.cy });   // a dot every few steps of the flight
@@ -1312,7 +1322,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     while (subs > 0) { v = sim.step(Math.min(8, subs)); subs -= 8; n++; }
     if (n) { inhale(dt * pace); referee(); landings(); towers(); popping(); }
     draw();
-    if (n) still = (v < 2.5 && pace === 1 && !world.held && !suck && !pops.length && !puffs.length && !dust.length && !shreds.length && !naps.length && !dizzy.length && !giggles.length && !whees.length && !flakes.length && performance.now() > snowEnd && !embers.length && !aim.t && !(game && (net.busy > 0.6 || game.phase === 'flight' || game.phase === 'done'))) ? still + n : 0;
+    if (n) still = (v < 2.5 && pace === 1 && !world.held && !suck && !pops.length && !puffs.length && !dust.length && !shreds.length && !naps.length && !dizzy.length && !giggles.length && !whees.length && !flakes.length && performance.now() > snowEnd && !embers.length && !aim.t && !(game && (net.busy > 0.6 || game.phase === 'flight' || game.phase === 'done' || wobble()))) ? still + n : 0;
     if (still > 45) { asleep = true; return; }
     raf = requestAnimationFrame(frame);
   }
