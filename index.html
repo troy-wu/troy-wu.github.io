@@ -105,7 +105,7 @@ a:hover { background: var(--ink); color: var(--paper); text-decoration: none; }
 .role-head time { margin-left: auto; color: var(--mute); font-size: 0.9375rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .role p { text-wrap: pretty; }
 
-.more { max-width: 40rem; font-size: 0.9375rem; line-height: 1.45; color: var(--mute); }
+.more { display: grid; gap: 0.15rem; font-size: 0.9375rem; line-height: 1.45; color: var(--mute); }
 .more b, .more a { color: var(--ink); }
 .more a:hover { color: var(--paper); }
 
@@ -213,7 +213,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
   .board-list { margin-top: 0.45rem; }
   .board-list li { min-height: 1.85rem; }
   .work { order: 3; }
-  .more { order: 4; }
+  .more { order: 4; gap: 0.7rem; }
   .role-head { flex-wrap: wrap; gap: 0 0.6rem; }
   .role-head h2 { order: 1; margin-right: auto; }
   .role-head time { order: 2; margin-left: 0; }
@@ -236,6 +236,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
       <a class="resume" href="resume.pdf">Resume</a>
       <a href="https://github.com/troy-wu">GitHub</a>
       <a href="https://linkedin.com/in/troy-wu">LinkedIn</a>
+      <a href="projects/">Projects</a>
       <a href="journal/">More about me</a>
       <a href="mailto:troywu5@gmail.com">troywu5@gmail.com</a>
       <button type="button" class="theme" id="theme-toggle" aria-label="Switch between light and dark mode" title="Light or dark mode"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
@@ -293,8 +294,12 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
       </ol>
     </section>
 
-    <p class="more"><a href="https://github.com/04christopher/basketbot"><b>BasketBot</b></a> won ProduHacks out of 50 teams. It keeps score of a basketball game by watching the net with a camera.</p>
-    <p class="more"><a href="https://tweetdle.com"><b>Tweetdle</b></a> is a daily game: guess who wrote each of five tweets, with five guesses.</p>
+    <section class="more" aria-label="Projects">
+      <p><a href="projects/#tally"><b>Tally</b></a> keeps track of my net worth and spending across Canada and the US, for free.</p>
+      <p><a href="projects/#fitness-agent"><b>Fitness agent</b></a> (in progress) is an always-on agent I'm connecting to my Fitbit Air, for more insight into my metrics.</p>
+      <p><a href="https://tweetdle.com"><b>Tweetdle</b></a> is a daily game: guess who wrote each of five tweets, with five guesses.</p>
+      <p><a href="https://github.com/04christopher/basketbot"><b>BasketBot</b></a> won ProduHacks out of 50 teams. It keeps score of a basketball game by watching the net with a camera.</p>
+    </section>
   </main>
 
   <aside class="home" aria-label="Soft objects to play with">

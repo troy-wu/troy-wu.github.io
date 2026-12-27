@@ -40,9 +40,16 @@ code troy-wu.github.io
 
 Edit `journal/entries.md`, then commit and push from the Source Control panel. Run `git pull` first if changes were pushed from elsewhere.
 
+## Adding a project
+
+In `projects/index.html`, copy one of the `<li class="project">` blocks to the top of the list and change its `id`, name and text. The small grey line under the name (`class="state"`) says where it stands, such as "In progress"; leave it out if there is nothing to say. Then add a one-line version to the `more` section of the home page, `index.html`.
+
+A demo video goes in the `projects/` folder. There is a `<video>` tag ready in a comment in Tally's entry.
+
 ## What is where
 
 - `index.html` holds the home page: the content, the styles, and the script for the toys.
+- `projects/index.html` is the projects page. The home page has a one-line version of each project, so change both.
 - `journal/index.html` lays out the journal; `journal/marked.min.js` is the Markdown renderer it uses (marked, MIT licence).
 - `journal/edit/index.html` is the editor, and `journal/db.js` is the small piece both pages use to read entries and photos from the database.
 - `images/troy.jpg` is the portrait, and `images/logos/` holds the four employer logos.
