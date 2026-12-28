@@ -56,6 +56,7 @@ Demo videos go in `video/`, each with a still. A demo starts as soon as half of 
 - `images/troy.jpg` is the portrait, and `images/logos/` holds the four employer logos.
 - `fonts/` holds the three self-hosted fonts (SIL Open Font License, see `fonts/LICENSE.txt`).
 - `resume.pdf` is what the Resume link opens.
+- `images/share.png` (2400 by 1260) is the picture LinkedIn and others show when the home page is shared.
 
 To preview locally, run `python3 -m http.server` in this folder and open http://localhost:8000.
 
