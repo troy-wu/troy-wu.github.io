@@ -18,8 +18,9 @@
 <link rel="preload" href="fonts/doto.woff2" as="font" type="font/woff2" crossorigin>
 <script>try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 <style>
-/* Layout: one screen. A left sheet a recruiter can read in seconds, and an open
-   floor on the right where soft-body toys made of characters live.
+/* Layout: two screens. The first has a left sheet a recruiter can read in seconds, and an open
+   floor on the right where soft-body toys made of characters live. The second is the projects:
+   on wide screens it slides up over the first one, which stays put behind it and fades.
    Rule of the page: black, white and plain words; the only colour is the photo and the logos. */
 :root {
   --paper: #ffffff;
@@ -30,7 +31,7 @@
   --font-text: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
   --gutter: clamp(1rem, 3.2vw, 3rem);
-  --gap: clamp(1.25rem, 3.6vh, 2.75rem);   /* the one vertical gap: name, intro, roles, project */
+  --gap: clamp(1.25rem, 3.6vh, 2.75rem);   /* the one vertical gap: name, intro, roles, link to the projects */
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) { --paper: #000000; --ink: #ffffff; --mute: #a6a6a6; color-scheme: dark; }
@@ -44,7 +45,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 html { height: 100%; font-size: clamp(13.5px, 0.5vw + 0.95vh, 18px); -webkit-text-size-adjust: 100%; }
 body {
-  height: 100%; margin: 0;
+  margin: 0;
   background: var(--paper); color: var(--ink);
   font: 400 1rem/1.5 var(--font-text);
   -webkit-font-smoothing: antialiased;
@@ -58,7 +59,8 @@ a:hover { background: var(--ink); color: var(--paper); text-decoration: none; }
 
 /* ---------- frame ---------- */
 .page {
-  min-height: 100%;
+  position: relative; z-index: 0;      /* the toys' canvas is pinned to this screen, so it leaves with it */
+  min-height: 100vh; min-height: 100svh;
   display: grid;
   grid-template-columns: minmax(0, 52rem) minmax(17rem, 1fr);
   grid-template-rows: auto 1fr;
@@ -105,9 +107,36 @@ a:hover { background: var(--ink); color: var(--paper); text-decoration: none; }
 .role-head time { margin-left: auto; color: var(--mute); font-size: 0.9375rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .role p { text-wrap: pretty; }
 
-.more { display: grid; gap: 0.15rem; font-size: 0.9375rem; line-height: 1.45; color: var(--mute); }
-.more b, .more a { color: var(--ink); }
-.more a:hover { color: var(--paper); }
+.more a { font-weight: 650; }
+
+/* ---------- the second screen: projects ---------- */
+.projects {
+  position: relative; z-index: 1; background: var(--paper); border-top: 2px solid var(--ink);
+  min-height: 100vh; min-height: 100svh;
+  display: flex; flex-direction: column; gap: clamp(1.5rem, 5vh, 3.5rem);
+  padding-block: clamp(1.5rem, 5vh, 3.5rem);
+  padding-left: max(var(--gutter), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--gutter), env(safe-area-inset-right, 0px));
+}
+.projects-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 1.5rem; }
+.projects-top h2 { font: 900 clamp(3.4rem, 9vh, 6rem)/0.78 var(--font-dot); letter-spacing: -0.04em; margin-left: -0.05em; padding-bottom: 0.12em; }
+.projects-top a { font-size: 0.9375rem; white-space: nowrap; }
+.feature { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: clamp(1.5rem, 4vw, 4.5rem); align-items: center; margin-block: auto; }
+.feature-text { display: grid; gap: 0.9rem; }
+.feature h3 { font-size: 1.7rem; line-height: 1.16; font-weight: 650; letter-spacing: -0.015em; }
+/* as big as fits: the width of its column, or what the height of the screen leaves for it */
+.demo { display: block; width: min(100%, calc((100vh - 21rem) * 16 / 9)); min-width: 60%; height: auto; justify-self: end; border: 1px solid var(--ink); }
+.others { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1.5rem, 4vw, 4.5rem); }
+.others h3 { font-size: 1.125rem; line-height: 1.3; font-weight: 700; letter-spacing: -0.01em; }
+.others p { color: var(--mute); }
+h3 { margin: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+  /* each part rises into place, one after another, when the projects come up (the script adds .waits, then .in) */
+  .waits .rise { opacity: 0; transform: translateY(2.2rem); }
+  .waits.in .rise { opacity: 1; transform: none; transition: opacity 0.7s ease-out, transform 0.9s cubic-bezier(0.16, 1, 0.3, 1); transition-delay: calc(var(--n) * 90ms); }
+}
 
 /* ---------- the floor where the donut lives ---------- */
 .home { grid-column: 2; grid-row: 2; display: flex; flex-direction: column; min-width: 0; min-height: 14rem; }
@@ -188,7 +217,7 @@ a:hover { background: var(--ink); color: var(--paper); text-decoration: none; }
 .board-form button { font: inherit; font-size: 0.8125rem; color: var(--paper); background: none; border: 1px solid var(--paper); border-radius: 0; padding: 0.1rem 0.5rem; cursor: pointer; }
 .board-form button:hover { background: var(--paper); color: var(--ink); }
 
-.stage { position: fixed; inset: 0; z-index: 10; pointer-events: none; }
+.stage { position: absolute; inset: 0; z-index: 10; pointer-events: none; }
 .stage canvas { display: block; width: 100%; height: 100%; }
 html.can-grab, html.can-grab * { cursor: grab !important; }
 html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
@@ -206,14 +235,18 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
   .home { order: 2; grid-column: 1; grid-row: auto; position: relative; border: 2px solid var(--ink); min-height: 0; }
   .floor-space { flex: none; height: 17rem; }
   .shelf { padding: 0.55rem 0.7rem 0.65rem; }
-  .stage { position: absolute; }
   .hud { --hud-h: 3rem; padding: 0.6rem 0.75rem 0; gap: 1.4rem; }
   .board { top: 0.5rem; left: 0.5rem; width: min(19rem, calc(100% - 1rem)); padding: 0.6rem 0.75rem 0.7rem; }
   .board-score { font-size: 2.1rem; }
   .board-list { margin-top: 0.45rem; }
   .board-list li { min-height: 1.85rem; }
   .work { order: 3; }
-  .more { order: 4; gap: 0.7rem; }
+  .more { order: 4; }
+  .projects { min-height: 0; gap: 2rem; padding-block: 2rem 3rem; }
+  .projects-top h2 { font-size: clamp(3rem, 15vw, 4.4rem); }
+  .feature, .others { grid-template-columns: minmax(0, 1fr); }
+  .feature { margin-block: 0; }
+  .demo { width: 100%; }
   .role-head { flex-wrap: wrap; gap: 0 0.6rem; }
   .role-head h2 { order: 1; margin-right: auto; }
   .role-head time { order: 2; margin-left: 0; }
@@ -228,7 +261,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
 }
 </style>
 </head>
-<body>
+<body id="top">
 <div class="page">
   <header class="top">
     <h1 class="name">Troy Wu</h1>
@@ -236,7 +269,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
       <a class="resume" href="resume.pdf">Resume</a>
       <a href="https://github.com/troy-wu">GitHub</a>
       <a href="https://linkedin.com/in/troy-wu">LinkedIn</a>
-      <a href="projects/">Projects</a>
+      <a href="#projects">Projects</a>
       <a href="journal/">More about me</a>
       <a href="mailto:troywu5@gmail.com">troywu5@gmail.com</a>
       <button type="button" class="theme" id="theme-toggle" aria-label="Switch between light and dark mode" title="Light or dark mode"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
@@ -294,12 +327,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
       </ol>
     </section>
 
-    <section class="more" aria-label="Projects">
-      <p><a href="projects/#tally"><b>Tally</b></a> keeps track of my net worth and spending across Canada and the US, for free.</p>
-      <p><a href="projects/#fitness-agent"><b>Fitness agent</b></a> (in progress) is an always-on agent I'm connecting to my Fitbit Air, for more insight into my metrics.</p>
-      <p><a href="https://tweetdle.com"><b>Tweetdle</b></a> is a daily game: guess who wrote each of five tweets, with five guesses.</p>
-      <p><a href="https://github.com/04christopher/basketbot"><b>BasketBot</b></a> won ProduHacks out of 50 teams. It keeps score of a basketball game by watching the net with a camera.</p>
-    </section>
+    <p class="more"><a href="#projects">Projects ↓</a></p>
   </main>
 
   <aside class="home" aria-label="Soft objects to play with">
@@ -345,6 +373,97 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     <div class="stage" aria-hidden="true"><canvas></canvas></div>
   </aside>
 </div>
+
+<section class="projects" id="projects" aria-labelledby="projects-title">
+  <header class="projects-top rise" style="--n: 0">
+    <h2 id="projects-title">Projects</h2>
+    <a href="#top">Back to top ↑</a>
+  </header>
+  <article class="feature">
+    <div class="feature-text rise" style="--n: 1">
+      <h3>Tally</h3>
+      <p>Tally is a free finance aggregator for people with money in both Canada and the US. I couldn't find one that was free and easy to use, so I built it to track my own net worth and spending across the two countries.</p>
+      <p>It brings bank, credit card and investment accounts together, shows everything in Canadian or US dollars, and points out things worth a look, like a subscription that went up in price. It runs on your own computer and can't move money.</p>
+    </div>
+    <!-- to change the demo, replace tally.mp4 and its still, tally.jpg, in video/ -->
+    <video class="demo rise" style="--n: 2" src="video/tally.mp4" poster="video/tally.jpg" width="1920" height="1080" controls muted loop playsinline preload="none" aria-label="Demo of Tally with made-up sample data"></video>
+  </article>
+  <div class="others">
+    <!-- hidden for now
+    <article class="rise" style="--n: 3">
+      <h3>Fitness agent (in progress)</h3>
+      <p>I'm building an always-on agent for my fitness. I'm connecting it to my Fitbit Air so it can pull my metrics and give me more insight into them.</p>
+    </article>
+    -->
+    <article class="rise" style="--n: 3">
+      <h3><a href="https://tweetdle.com">Tweetdle</a></h3>
+      <p>A daily game: guess who wrote each of five tweets, with five guesses.</p>
+    </article>
+    <article class="rise" style="--n: 4">
+      <h3><a href="https://github.com/04christopher/basketbot">BasketBot</a></h3>
+      <p>Won ProduHacks out of 50 teams. It keeps score of a basketball game by watching the net with a camera.</p>
+    </article>
+  </div>
+</section>
+
+<script>
+/* The projects screen. On wide screens the first screen is held in place while the projects slide up over it, fading as it is
+   covered, and a scroll that stops partway carries on to whichever screen it was heading for. On phones the page just scrolls. */
+(function () {
+  var first = document.querySelector('.page'), panel = document.getElementById('projects'), root = document.documentElement;
+  var wide = window.matchMedia('(min-width: 861px)'), calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var top = 0, heading = 0, timer = 0, touching = false;
+
+  function hold() {                                        // a first screen taller than the window scrolls to its end before it is held
+    first.style.position = wide.matches ? 'sticky' : '';
+    first.style.top = wide.matches ? Math.min(0, window.innerHeight - first.offsetHeight) + 'px' : '';
+    fade();
+  }
+  function fade() {
+    var shown = panel.getBoundingClientRect().top / window.innerHeight;   // 1: just below the window, 0: covering it
+    first.style.opacity = wide.matches && !calm.matches ? Math.max(0.15, Math.min(1, 0.15 + shown * 0.85)) : '';
+    first.style.visibility = wide.matches && shown <= 0 ? 'hidden' : '';  // fully covered: out of the tab order too
+  }
+  function finish() {
+    var at = panel.getBoundingClientRect().top, h = window.innerHeight;
+    if (!wide.matches || touching || at <= 1 || at >= h - 1 || !heading) return;   // already on one screen or the other
+    if (heading > 0 ? at < h * 0.97 : at > h * 0.03) window.scrollTo({ top: window.scrollY + (heading > 0 ? at : at - h), behavior: calm.matches ? 'auto' : 'smooth' });
+  }
+  window.addEventListener('scroll', function () {
+    var y = window.scrollY;
+    if (y !== top) heading = y > top ? 1 : -1;
+    top = y; fade();
+    clearTimeout(timer); timer = setTimeout(finish, 110);
+  }, { passive: true });
+  // while a finger or the scroll bar is held, leave the page where it is
+  ['pointerdown', 'touchstart'].forEach(function (t) { window.addEventListener(t, function () { touching = true; }, { passive: true }); });
+  ['pointerup', 'touchend', 'touchcancel'].forEach(function (t) { window.addEventListener(t, function () { touching = false; clearTimeout(timer); timer = setTimeout(finish, 110); }, { passive: true }); });
+  window.addEventListener('resize', hold);
+  if (window.ResizeObserver) new ResizeObserver(hold).observe(first);
+  hold();
+
+  if (!('IntersectionObserver' in window)) return;
+  if (!calm.matches) {
+    panel.classList.add('waits');
+    var seen = new IntersectionObserver(function (e) {
+      if (e[e.length - 1].isIntersecting) { panel.classList.add('in'); seen.disconnect(); }
+    }, { rootMargin: '0px 0px -25% 0px' });
+    seen.observe(panel);
+  }
+  /* The demo plays by itself, silently, while it is on screen, and stops when scrolled away. If a visitor pauses it
+     it is left alone, and with reduced motion it waits for them to press play. */
+  if (!calm.matches) panel.querySelectorAll('video').forEach(function (video) {
+    var onScreen = false, stopped = false;                 // stopped: the visitor pressed pause
+    video.addEventListener('pause', function () { if (onScreen) stopped = true; });
+    video.addEventListener('play', function () { stopped = false; });
+    new IntersectionObserver(function (entries) {
+      onScreen = entries[entries.length - 1].intersectionRatio >= 0.5;
+      if (!onScreen) video.pause();
+      else if (!stopped) video.play().catch(function () {});   // refused (low power mode, say): the play button is still there
+    }, { threshold: 0.5 }).observe(video);
+  });
+})();
+</script>
 
 <script>
 /* Soft-body toys drawn in characters, after Andy Sloane's donut.c. The page opens with T, R, O, Y and a big donut.
@@ -1409,7 +1528,9 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
 
   /* ---------- pointer: grab, drag, throw ---------- */
   var pointerId = null, swallowClick = false;
+  function covered(el) { return !!(el && el.closest && el.closest('.projects')); }   // over the projects, which slide up on top of the toys
   function local(e) {
+    if (!world.held && covered(e.target)) return { x: -1e5, y: -1e5 };
     var r = stage.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   }
@@ -1446,7 +1567,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
   // on touch screens, holding an object must not scroll the page
   window.addEventListener('touchstart', function (e) {
     var t = e.touches[0], r = stage.getBoundingClientRect();
-    if (t && sim.hit(t.clientX - r.left, t.clientY - r.top)) e.preventDefault();
+    if (t && !covered(e.target) && sim.hit(t.clientX - r.left, t.clientY - r.top)) e.preventDefault();
   }, { passive: false, capture: true });
 
   /* ---------- hops: double-tap a toy, or type T R O Y, and it jumps and flips ---------- */
@@ -1632,7 +1753,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
   }
 
   /* ---------- slow motion: hold the space bar and time runs at a fifth of its speed until you let go (not during the game, whose clock is real time) ---------- */
-  function onScreen() { var r = space.getBoundingClientRect(); return r.bottom > 0 && r.top < window.innerHeight; }
+  function onScreen() { var r = space.getBoundingClientRect(); return r.bottom > 0 && r.top < Math.min(window.innerHeight, document.getElementById('projects').getBoundingClientRect().top); }
   window.addEventListener('keydown', function (e) {
     if (e.code !== 'Space' || game || e.metaKey || e.ctrlKey || e.altKey || e.target.closest('a, button, input, textarea, select, [contenteditable]') || !onScreen()) return;
     e.preventDefault();                                  // keep the page from scrolling while it is held
@@ -1734,7 +1855,6 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     if (game || world.held || e.ctrlKey) return;           // ctrl + wheel is the browser's zoom
     var p = local(e), b = sim.hit(p.x, p.y), k, rx, ry, L = 0, I = 0, w, top;
     if (!b || !b.entered) return;
-    e.preventDefault();                                    // the page stays put while the toy turns
     var d = (Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX) * (e.deltaMode === 1 ? 33 : 1);   // lines to pixels
     sim.centroid(b);
     for (k = 0; k < 2 * N; k++) { rx = b.x[k] - b.cx; ry = b.y[k] - b.cy; L += rx * b.vy[k] - ry * b.vx[k]; I += rx * rx + ry * ry; }
@@ -1743,7 +1863,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     w = Math.max(-top, Math.min(top, w + Math.max(-1, Math.min(1, d / 100)) * 450 / b.R)) - w;   // one notch: the rim speeds up by about 450 px/s
     for (k = 0; k < 2 * N; k++) { b.vx[k] -= w * (b.y[k] - b.cy); b.vy[k] += w * (b.x[k] - b.cx); }
     wake();
-  }, { passive: false });
+  }, { passive: true });                                   // the page scrolls as well, so a toy never gets in the way of the projects
 
   /* ---------- dust:a toy that lands hard kicks up a little dust at its feet, more the harder it lands ---------- */
   var dust = [];
