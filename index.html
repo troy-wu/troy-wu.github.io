@@ -104,7 +104,7 @@ a:hover { background: var(--ink); color: var(--paper); text-decoration: none; }
 .role-head { display: flex; align-items: baseline; gap: 0.7rem; }
 .role-head h2 { font-size: 1.125rem; line-height: 1.3; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; }
 .team { color: var(--mute); font-size: 0.9375rem; }
-.role-head time { margin-left: auto; color: var(--mute); font-size: 0.9375rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.role-head time, .role-head .when { margin-left: auto; color: var(--mute); font-size: 0.9375rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .role p { text-wrap: pretty; }
 
 .more a { font-weight: 650; }
@@ -248,7 +248,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
   .about-it h3 { font-size: clamp(3rem, 16vw, 5rem); }
   .role-head { flex-wrap: wrap; gap: 0 0.6rem; }
   .role-head h2 { order: 1; margin-right: auto; }
-  .role-head time { order: 2; margin-left: 0; }
+  .role-head time, .role-head .when { order: 2; margin-left: 0; }
   .team { order: 3; width: 100%; }
 }
 /* ---------- short laptop screens: a smaller lede so it still fits ---------- */
@@ -288,6 +288,14 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
 
     <section class="work" aria-label="Experience">
       <ol class="roles">
+        <li class="role">
+          <img class="logo" src="images/logos/google.svg" width="30" height="30" alt="">
+          <div class="role-head">
+            <h2>Google</h2>
+            <span class="team">Google Ads</span>
+            <span class="when">Incoming</span>
+          </div>
+        </li>
         <li class="role">
           <img class="logo" src="images/logos/tesla.svg" width="30" height="30" alt="">
           <div class="role-head">
@@ -379,8 +387,8 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     <div class="scene-in">
       <h2 class="word" aria-label="Projects">Projects</h2>
       <div class="demo">
-        <!-- to change a demo, replace its .mp4 and its still, the .jpg, in video/. data-start is the second it plays from: its title card, the same picture as the still -->
-        <video src="video/tally.mp4" poster="video/tally.jpg" data-start="1" width="1920" height="1080" controls muted loop playsinline preload="none" aria-label="Demo of Tally with made-up sample data"></video>
+        <!-- to change a demo, replace its .mp4 and its still, the .jpg, in video/. The still is the first frame of the video -->
+        <video src="video/tally.mp4" poster="video/tally.jpg" width="1920" height="1080" controls muted loop playsinline preload="none" aria-label="Demo of Tally with made-up sample data"></video>
         <button type="button" class="hold" aria-label="Play the demo" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg></button>
       </div>
       <div class="about-it">
@@ -395,7 +403,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
   <article class="scene flip">
     <div class="scene-in">
       <div class="demo">
-        <video src="video/tweetdle.mp4" poster="video/tweetdle.jpg" data-start="0" width="1920" height="1080" controls muted loop playsinline preload="none" aria-label="Demo of Tweetdle, played with invented people and tweets"></video>
+        <video src="video/tweetdle.mp4" poster="video/tweetdle.jpg" width="1920" height="1080" controls muted loop playsinline preload="none" aria-label="Demo of Tweetdle, played with invented people and tweets"></video>
         <button type="button" class="hold" aria-label="Play the demo" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg></button>
       </div>
       <div class="about-it">
@@ -408,7 +416,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
   <article class="scene">
     <div class="scene-in">
       <div class="demo">
-        <video src="video/basketbot.mp4" poster="video/basketbot.jpg" data-start="0" width="1920" height="1080" controls muted loop playsinline preload="none" aria-label="Demo of BasketBot keeping score on a simulated court"></video>
+        <video src="video/basketbot.mp4" poster="video/basketbot.jpg" width="1920" height="1080" controls muted loop playsinline preload="none" aria-label="Demo of BasketBot keeping score on a simulated court"></video>
         <button type="button" class="hold" aria-label="Play the demo" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg></button>
       </div>
       <div class="about-it">
@@ -480,6 +488,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     e = m.stage ? clamp((s - scenes[0].y + H) / (H * 0.75)) : clamp((s + H - m.word) / (H * 0.35));
     for (i = 0; i < letters.length; i++) letters[i].style.transform = 'translate3d(0,' + (SCATTER[i] * Math.pow(1 - e, 1.4) * H * (m.stage ? 0.75 : 0.22)).toFixed(2) + 'px,0)';
     scenes.forEach(function (c) { (m.stage ? stage : column)(c, s, e); });
+    playing();
   }
 
   /* wide screens: the video grows out of the middle and lands on its side of the page while the words come in to meet it */
@@ -489,7 +498,6 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     put(c.demo, mix((m.inner - w) / 2, x, g), mix(H * (c.first ? 0.6 : 0.4), (H - w * 9 / 16) / 2, g) + (c.first ? Math.pow(1 - e, 1.4) * H * 0.5 : 0), k, 1);
     c.demo.style.setProperty('--even', (1 / k).toFixed(3));   // the pause button keeps its size
     for (i = 0; i < c.lines.length; i++) { t = part(p, 0.5 + i * 0.09, 0.8 + i * 0.09); put(c.lines[i], (c.flip ? 1 - t : t - 1) * 90, 0, 1, t); }
-    run(c, p >= 1 && s < c.end - H * 0.45);
   }
   /* phones: one column; the video grows to the full width and the words rise in under it */
   function column(c, s) {
@@ -498,16 +506,23 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     put(c.demo, 0, c.first ? Math.pow(1 - e, 1.4) * H * 0.25 : 0, mix(0.7, 1, e), 1);   // stays clear of the letters above it
     c.demo.style.removeProperty('--even');
     for (i = 0; i < c.lines.length; i++) { t = clamp((s + H - c.ly[i]) / (H * 0.24)); put(c.lines[i], 0, (1 - t) * 60, 1, t); }
-    run(c, e >= 1 && s < c.dy + c.dh * 0.6);
   }
 
-  /* demos: a still picture while it moves; once it is in place the demo starts, silently, from its title card. It pauses when
-     scrolled on, and goes back to the start once out of sight. A visitor who pauses it is left alone. */
-  function run(c, settled) {
-    if (!c.video || c.settled === settled) return;
-    c.settled = settled;
-    if (settled && !c.stopped) start(c);
-    else if (!settled) c.video.pause();
+  /* demos: each starts, silently, as soon as half of it is on screen, moving or not, so that someone scrolling fast never waits
+     for it. Only the one most in view plays. It pauses when scrolled on, and goes back to the start once out of sight. A visitor
+     who pauses it is left alone. */
+  function playing() {
+    var seen = scenes.map(function (c) {
+      var r = c.demo.getBoundingClientRect();
+      return Math.max(0, Math.min(r.bottom, H) - Math.max(r.top, 0)) / Math.min(r.height, H);
+    }), most = Math.max.apply(null, seen);
+    scenes.forEach(function (c, i) { run(c, most >= 0.5 && seen.indexOf(most) === i); });
+  }
+  function run(c, inView) {
+    if (!c.video || c.inView === inView) return;
+    c.inView = inView;
+    if (inView && !c.stopped) start(c);
+    else if (!inView) c.video.pause();
   }
   function start(c) { c.video.play().catch(function () { show(c); }); }   // refused (low power mode, say): the button offers play
   function show(c) {
@@ -515,7 +530,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     c.hold.querySelector('path').setAttribute('d', c.video.paused ? 'M7 4.5v15l12-7.5z' : 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z');
   }
   // a small button stands in for the browser's own controls, which would cover the captions; with reduced motion those stay
-  function rewind(c) { if (c.video.currentTime !== +c.video.dataset.start) c.video.currentTime = +c.video.dataset.start; }
+  function rewind(c) { if (c.video.currentTime) c.video.currentTime = 0; }
   scenes.forEach(function (c) {
     if (!c.video) return;
     ['play', 'pause'].forEach(function (t) { c.video.addEventListener(t, function () { show(c); }); });
@@ -528,7 +543,9 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
       if (on && !e[e.length - 1].isIntersecting) { c.stopped = false; rewind(c); }
     }).observe(c.demo);
   });
-  function controls() { scenes.forEach(function (c) { if (c.video) { c.video.controls = !on; c.hold.hidden = !on; c.settled = undefined; if (on) rewind(c); show(c); } }); }
+  // fetched ahead, once the page itself has loaded, so that there is something to play the moment a demo comes in
+  function fetchAhead() { if (on) scenes.forEach(function (c) { if (c.video) c.video.preload = 'auto'; }); }
+  function controls() { scenes.forEach(function (c) { if (c.video) { c.video.controls = !on; c.hold.hidden = !on; c.inView = undefined; if (on) rewind(c); show(c); } }); }
 
   /* follow the scroll with a little give, so the notches of a mouse wheel come out as one glide */
   function frame(t) {
@@ -557,7 +574,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
   window.addEventListener('scroll', go, { passive: true });
   // a phone's address bar sliding away changes only the height: not worth a jump
   window.addEventListener('resize', function () { if (m.stage || wide.matches || root.clientWidth !== W) lay(); });
-  window.addEventListener('load', lay);
+  window.addEventListener('load', function () { lay(); fetchAhead(); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(lay);
   // tabbing to a project that has not come in yet brings it in
   scenes.forEach(function (c) { c.el.addEventListener('focusin', function (e) {
