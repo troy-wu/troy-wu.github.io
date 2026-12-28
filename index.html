@@ -122,7 +122,7 @@ h3 { margin: 0; }
 .about-it h3 a { text-decoration: none; }
 .about-it p { font-size: 1.125rem; }
 .demo { position: relative; }
-.demo video, .demo img { display: block; width: 100%; height: auto; }
+.demo video { display: block; width: 100%; height: auto; }
 .hold { position: absolute; top: 0; right: 0; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 0; background: none; color: #fff; cursor: pointer; transform-origin: 100% 0; transform: scale(var(--even, 1)); }
 .hold:hover { background: #000; }
 .hold:focus-visible { outline-color: #fff; outline-offset: -4px; }
@@ -379,7 +379,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     <div class="scene-in">
       <h2 class="word" aria-label="Projects">Projects</h2>
       <div class="demo">
-        <!-- to change the demo, replace tally.mp4 and its still, tally.jpg, in video/. data-start is the second it plays from: its title card, the same picture as the still -->
+        <!-- to change a demo, replace its .mp4 and its still, the .jpg, in video/. data-start is the second it plays from: its title card, the same picture as the still -->
         <video src="video/tally.mp4" poster="video/tally.jpg" data-start="1" width="1920" height="1080" controls muted loop playsinline preload="none" aria-label="Demo of Tally with made-up sample data"></video>
         <button type="button" class="hold" aria-label="Play the demo" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg></button>
       </div>
@@ -395,12 +395,12 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
   <article class="scene flip">
     <div class="scene-in">
       <div class="demo">
-        <!-- a still until there is a demo; then use a <video> and button like Tally's -->
-        <img src="video/tweetdle.svg" width="1920" height="1080" alt="Five rows of five squares, one row for each tweet">
+        <video src="video/tweetdle.mp4" poster="video/tweetdle.jpg" data-start="0" width="1920" height="1080" controls muted loop playsinline preload="none" aria-label="Demo of Tweetdle, played with invented people and tweets"></video>
+        <button type="button" class="hold" aria-label="Play the demo" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg></button>
       </div>
       <div class="about-it">
         <h3 data-line><a href="https://tweetdle.com">Tweetdle</a></h3>
-        <p data-line>A daily game: guess who wrote each of five tweets, with five guesses.</p>
+        <p data-line>A daily game: five tweets, one mystery author, five guesses. Each wrong guess shows you the next tweet and a clue.</p>
         <p data-line><a href="https://tweetdle.com">Play it at tweetdle.com</a></p>
       </div>
     </div>
@@ -408,8 +408,8 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
   <article class="scene">
     <div class="scene-in">
       <div class="demo">
-        <!-- a still until there is a demo; then use a <video> and button like Tally's -->
-        <img src="video/basketbot.svg" width="1920" height="1080" alt="A ball dropping through a basketball net">
+        <video src="video/basketbot.mp4" poster="video/basketbot.jpg" data-start="0" width="1920" height="1080" controls muted loop playsinline preload="none" aria-label="Demo of BasketBot keeping score on a simulated court"></video>
+        <button type="button" class="hold" aria-label="Play the demo" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg></button>
       </div>
       <div class="about-it">
         <h3 data-line><a href="https://github.com/04christopher/basketbot">BasketBot</a></h3>

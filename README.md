@@ -46,7 +46,7 @@ The home page is one continuous page: the intro and experience, then the project
 
 Each project is an `<article class="scene">`; copy one to add another, and add the class `flip` to put its video on the left. An entry that is not ready can sit there in a comment, as the fitness agent does (anyone can still read it in the source on GitHub).
 
-Demo videos go in `video/`, each with a still. A demo shows its still while it moves; once it is in place it plays, from the second given in `data-start`, where the picture should match the still. They have to be silent, because they play by themselves (not with reduced motion). Tweetdle and BasketBot have a drawing in place of a video; to swap one in, use a `<video>` and button like Tally's.
+Demo videos go in `video/`, each with a still. A demo shows its still while it moves; once it is in place it plays, from the second given in `data-start`, where the picture should match the still. They have to be silent, because they play by themselves (not with reduced motion).
 
 ## What is where
 
