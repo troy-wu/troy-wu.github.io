@@ -117,28 +117,28 @@ h3 { margin: 0; }
 .word { font: 900 clamp(4rem, 15vw, 17rem)/0.78 var(--font-dot); letter-spacing: -0.04em; white-space: nowrap; }
 .word { padding-bottom: 0.14em; }
 .word span { display: inline-block; }
-.tally { display: grid; gap: 0.9rem; max-width: 34rem; }
-.tally h3 { font: 900 clamp(3rem, 5vw, 5.5rem)/0.8 var(--font-dot); letter-spacing: -0.04em; padding-bottom: 0.1em; }
-.tally p { font-size: 1.125rem; }
+.about-it { display: grid; gap: 0.9rem; max-width: 34rem; }
+.about-it h3 { font: 900 clamp(3rem, 5vw, 5.5rem)/0.8 var(--font-dot); letter-spacing: -0.04em; padding-bottom: 0.1em; }
+.about-it h3 a { text-decoration: none; }
+.about-it p { font-size: 1.125rem; }
 .demo { position: relative; }
-.demo video { display: block; width: 100%; height: auto; }
+.demo video, .demo img { display: block; width: 100%; height: auto; }
 .hold { position: absolute; top: 0; right: 0; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 0; background: none; color: #fff; cursor: pointer; transform-origin: 100% 0; transform: scale(var(--even, 1)); }
 .hold:hover { background: #000; }
 .hold:focus-visible { outline-color: #fff; outline-offset: -4px; }
-.others { display: grid; gap: clamp(4rem, 16vh, 9rem); padding-block: clamp(4rem, 14vh, 8rem) clamp(6rem, 26vh, 14rem); }
-.other { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 1rem clamp(1.5rem, 4vw, 4.5rem); align-items: end; }
-.other h3 { font: 900 clamp(3rem, 9vw, 10rem)/0.8 var(--font-dot); letter-spacing: -0.04em; }
-.other h3 a { text-decoration: none; }
-.other p { font-size: 1.125rem; }
-.end { font-size: 0.9375rem; }
+.end { font-size: 0.9375rem; padding-block: 2rem 3rem; }
 
-/* wide screens: Tally gets a stage that holds still while the scroll moves the word, the video and the text around it */
-.stagebound .scene { height: 290vh; }
+/* wide screens: each project gets a stage that holds still for a moment while the scroll moves its parts into place */
+.stagebound .scene { position: relative; height: 145vh; }
+.stagebound .scene.first { height: 160vh; }
+.stagebound .scene:not(.first) { margin-top: -18vh; }     /* the empty edges of two stages overlap, so there is no blank stretch between projects */
 .stagebound .scene-in { position: sticky; top: 0; height: 100vh; display: block; padding: 0; }
-.stagebound .word, .stagebound .demo, .stagebound .tally { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.stagebound .word, .stagebound .demo, .stagebound .about-it { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .stagebound .demo { width: var(--demo-w); }
-.stagebound .tally { width: 30%; top: 50%; translate: 0 -50%; }
-.flow [data-move], .flow .word span, .stagebound .word, .stagebound .demo { will-change: transform, opacity; }
+.stagebound .about-it { width: 30%; top: 50%; translate: 0 -50%; }
+.stagebound .flip .about-it { left: 70%; }
+.stagebound #projects { position: absolute; top: 32vh; }   /* a link here lands with Tally in place */
+.flow .word span, .stagebound .word, .stagebound .demo, .stagebound [data-line] { will-change: transform, opacity; }
 
 /* ---------- the floor where the donut lives ---------- */
 .home { grid-column: 2; grid-row: 2; display: flex; flex-direction: column; min-width: 0; min-height: 14rem; }
@@ -244,9 +244,8 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
   .board-list li { min-height: 1.85rem; }
   .work { order: 3; }
   .more { order: 4; }
-  .other { grid-template-columns: minmax(0, 1fr); }
   .word { font-size: 21vw; }
-  .other h3, .tally h3 { font-size: clamp(3rem, 16vw, 5rem); }
+  .about-it h3 { font-size: clamp(3rem, 16vw, 5rem); }
   .role-head { flex-wrap: wrap; gap: 0 0.6rem; }
   .role-head h2 { order: 1; margin-right: auto; }
   .role-head time { order: 2; margin-left: 0; }
@@ -374,52 +373,68 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
   </aside>
 </div>
 
-<section class="projects" id="projects" aria-label="Projects">
-  <div class="scene">
+<section class="projects" aria-label="Projects">
+  <article class="scene first">
+    <span id="projects"></span>
     <div class="scene-in">
       <h2 class="word" aria-label="Projects">Projects</h2>
-      <!-- to change the demo, replace tally.mp4 and its still, tally.jpg (the title card, one second in), in video/ -->
       <div class="demo">
-      <video src="video/tally.mp4" poster="video/tally.jpg" width="1920" height="1080" controls muted loop playsinline preload="none" aria-label="Demo of Tally with made-up sample data"></video>
-      <button type="button" class="hold" aria-label="Pause the demo" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></svg></button>
+        <!-- to change the demo, replace tally.mp4 and its still, tally.jpg, in video/. data-start is the second it plays from: its title card, the same picture as the still -->
+        <video src="video/tally.mp4" poster="video/tally.jpg" data-start="1" width="1920" height="1080" controls muted loop playsinline preload="none" aria-label="Demo of Tally with made-up sample data"></video>
+        <button type="button" class="hold" aria-label="Play the demo" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg></button>
       </div>
-      <div class="tally">
+      <div class="about-it">
         <h3 data-line>Tally</h3>
         <p data-line>Tally is a free finance aggregator for people with money in both Canada and the US. I couldn't find one that was free and easy to use, so I built it to track my own net worth and spending across the two countries.</p>
         <p data-line>It brings bank, credit card and investment accounts together, shows everything in Canadian or US dollars, and points out things worth a look, like a subscription that went up in price. It runs on your own computer and can't move money.</p>
       </div>
     </div>
-  </div>
-  <div class="others">
-    <!-- hidden for now
-    <article class="other">
-      <h3 data-move="left">Fitness agent</h3>
-      <p data-move="right">In progress. I'm building an always-on agent for my fitness. I'm connecting it to my Fitbit Air so it can pull my metrics and give me more insight into them.</p>
-    </article>
-    -->
-    <article class="other">
-      <h3 data-move="left"><a href="https://tweetdle.com">Tweetdle</a></h3>
-      <p data-move="right">A daily game: guess who wrote each of five tweets, with five guesses.</p>
-    </article>
-    <article class="other">
-      <h3 data-move="left"><a href="https://github.com/04christopher/basketbot">BasketBot</a></h3>
-      <p data-move="right">Won ProduHacks out of 50 teams. It keeps score of a basketball game by watching the net with a camera.</p>
-    </article>
-    <p class="end"><a href="#top">Back to top</a></p>
-  </div>
+  </article>
+  <!-- Fitness agent (in progress), hidden for now:
+       I'm building an always-on agent for my fitness. I'm connecting it to my Fitbit Air so it can pull my metrics and give me more insight into them. -->
+  <article class="scene flip">
+    <div class="scene-in">
+      <div class="demo">
+        <!-- a still until there is a demo; then use a <video> and button like Tally's -->
+        <img src="video/tweetdle.svg" width="1920" height="1080" alt="Five rows of five squares, one row for each tweet">
+      </div>
+      <div class="about-it">
+        <h3 data-line><a href="https://tweetdle.com">Tweetdle</a></h3>
+        <p data-line>A daily game: guess who wrote each of five tweets, with five guesses.</p>
+        <p data-line><a href="https://tweetdle.com">Play it at tweetdle.com</a></p>
+      </div>
+    </div>
+  </article>
+  <article class="scene">
+    <div class="scene-in">
+      <div class="demo">
+        <!-- a still until there is a demo; then use a <video> and button like Tally's -->
+        <img src="video/basketbot.svg" width="1920" height="1080" alt="A ball dropping through a basketball net">
+      </div>
+      <div class="about-it">
+        <h3 data-line><a href="https://github.com/04christopher/basketbot">BasketBot</a></h3>
+        <p data-line>Won ProduHacks out of 50 teams. It keeps score of a basketball game by watching the net with a camera.</p>
+        <p data-line><a href="https://github.com/04christopher/basketbot">See the code on GitHub</a></p>
+      </div>
+    </div>
+  </article>
+  <p class="end"><a href="#top">Back to top</a></p>
 </section>
 
 <script>
 /* ---------- motion: every position on the page is worked out from how far it is scrolled, so it runs forwards and back
    with the scroll, and never on its own. With reduced motion none of this runs and the page is a plain column. ---------- */
 (function () {
-  var root = document.documentElement, $ = function (s) { return document.querySelector(s); };
+  var root = document.documentElement, $ = function (s) { return document.querySelector(s); }, all = function (s, el) { return [].slice.call((el || document).querySelectorAll(s)); };
   var calm = window.matchMedia('(prefers-reduced-motion: reduce)'), wide = window.matchMedia('(min-width: 861px) and (min-height: 600px), (min-width: 1100px) and (min-height: 520px)');
-  var scene = $('.scene'), word = $('.word'), demo = $('.demo'), video = $('.demo video'), hold = $('.hold'), lines = [].slice.call(document.querySelectorAll('[data-line]'));
-  var movers = [].slice.call(document.querySelectorAll('[data-move]')), sheet = [].slice.call(document.querySelectorAll('.name, .links, .intro, .role, .more'));
+  var word = $('.word'), sheet = all('.name, .links, .intro, .role, .more');
+  var scenes = all('.scene').map(function (el) {
+    return { el: el, demo: $1(el, '.demo'), video: $1(el, 'video'), hold: $1(el, '.hold'), lines: all('[data-line]', el), first: el.classList.contains('first'), flip: el.classList.contains('flip') };
+  });
   var letters = [], SCATTER = [0.1, 0.55, 0.22, 0.8, 0.38, 1, 0.3, 0.68];   // how far below its place each letter of "Projects" starts
-  var H, W, G, at = 0, raf = 0, last = 0, on = false, m = {};
+  var H, W, at = 0, raf = 0, last = 0, on = false, m = {};
 
+  function $1(el, s) { return el.querySelector(s); }
   function clamp(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
   function part(p, a, b) { p = clamp((p - a) / (b - a)); return p * p * (3 - 2 * p); }   // 0 to 1 between a and b, eased at both ends
   function mix(a, b, t) { return a + (b - a) * t; }
@@ -431,67 +446,94 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
 
   function measure() {
     H = window.innerHeight; W = root.clientWidth;
-    G = parseFloat(getComputedStyle($('.projects')).paddingLeft);
     root.classList.toggle('stagebound', on && wide.matches);
     m.stage = root.classList.contains('stagebound');
     if (m.stage) {
-      m.inner = W - 2 * G;
-      m.vw = Math.min(m.inner, H * 0.76 * 16 / 9);         // the video at its largest: as wide as the page, or as tall as leaves room for the word
-      root.style.setProperty('--demo-w', m.vw + 'px');
+      m.inner = W - 2 * parseFloat(getComputedStyle($('.projects')).paddingLeft);
+      m.w = Math.min(m.inner * 0.66, H * 0.7 * 16 / 9);    // the video in place: two thirds of the page, or what the height allows
+      root.style.setProperty('--demo-w', m.w + 'px');
       m.ww = word.offsetWidth; m.wh = word.offsetHeight;
-      m.end = Math.min(m.inner * 0.63, m.vw);              // and once it has moved over beside the text
     }
-    m.scene = top(scene); m.run = scene.offsetHeight - H;
-    m.word = top(word); m.demo = top(demo);
-    m.lines = lines.map(top);
-    m.movers = movers.map(top);
+    scenes.forEach(function (c) {
+      c.y = top(c.el); c.dy = top(c.demo); c.dh = c.demo.offsetHeight; c.ly = c.lines.map(top);
+      c.end = c.y + c.el.offsetHeight;
+      c.from = c.y - H * (c.first ? 0.3 : 0.6); c.to = c.y + H * (c.first ? 0.3 : 0.12);   // its parts move while the page is between these two
+    });
+    m.word = top(word);
     m.sheet = sheet.map(function (el) { return { y: top(el), h: el.offsetHeight }; });
     m.first = $('.page').offsetHeight;
   }
 
   function place(s) {
-    var i, e, p, q, t, o, y, grow, over, w;
+    var i, e, y, t, o;
     /* leaving the first part: its rows spread apart, the lower ones trailing further behind, and each fades as it nears the top */
     for (i = 0; i < sheet.length; i++) {
       y = m.sheet[i].y; t = m.stage ? s * 0.2 * clamp(y / m.first) : 0;
       o = clamp((y + m.sheet[i].h + t - s) / Math.min(H * 0.2, y + m.sheet[i].h));   // always solid before any scrolling
       if (m.stage) put(sheet[i], 0, t, 1, o);
       else {                                               // phones: rows rise in from the bottom edge
-        e = y < H ? 1 : clamp((s + H - y) / (H * 0.22));
-        put(sheet[i], 0, (1 - e) * 46, 1, Math.min(e, 1));
+        e = y < H ? 1 : clamp((s + H - y) / (H * 0.18));
+        put(sheet[i], 0, (1 - e) * 46, 1, e);
       }
     }
     /* the word: letters come up from different depths and lock together */
-    e = m.stage ? clamp((s - m.scene + H) / H) : clamp((s + H - m.word) / (H * 0.4));
+    e = m.stage ? clamp((s - scenes[0].y + H) / (H * 0.75)) : clamp((s + H - m.word) / (H * 0.35));
     for (i = 0; i < letters.length; i++) letters[i].style.transform = 'translate3d(0,' + (SCATTER[i] * Math.pow(1 - e, 1.4) * H * (m.stage ? 0.75 : 0.22)).toFixed(2) + 'px,0)';
-
-    if (m.stage) {
-      p = clamp((s - m.scene) / m.run);
-      grow = part(p, 0, 0.4); over = part(p, 0.44, 0.8);
-      /* the word shrinks up into the corner as the video grows into the space it leaves */
-      q = mix(1, 0.3, grow);
-      put(word, mix((m.inner - m.ww) / 2, 0, grow), mix(H * 0.3 - m.wh / 2, H * 0.055, grow), q, 1);
-      w = mix(mix(m.vw * 0.4, m.vw, grow), m.end, over);
-      put(demo, mix((m.inner - w) / 2, m.inner - w, over),
-        mix(mix(H * 0.6, H * 0.18, grow), (H - w * 9 / 16) / 2, over) + Math.pow(1 - e, 1.4) * H * 0.5, w / m.vw, 1);
-      demo.style.setProperty('--even', (m.vw / w).toFixed(3));   // the pause button keeps its size
-      for (i = 0; i < lines.length; i++) { t = part(p, 0.56 + i * 0.07, 0.74 + i * 0.07); put(lines[i], (t - 1) * 90, 0, 1, t); }
-    } else {
-      put(word, 0, 0, 1, 1);
-      e = clamp((s + H - m.demo) / (H * 0.6)); put(demo, 0, Math.pow(1 - e, 1.4) * H * 0.3, mix(0.7, 1, e), 1);   // stays clear of the letters above it
-      for (i = 0; i < lines.length; i++) { e = clamp((s + H - m.lines[i]) / (H * 0.3)); put(lines[i], 0, (1 - e) * 60, 1, e); }
-    }
-    /* the other projects: the name and the words about it slide in from either side and meet */
-    for (i = 0; i < movers.length; i++) {
-      e = clamp((s + H - m.movers[i]) / (H * 0.42)); e = 1 - Math.pow(1 - e, 2);
-      put(movers[i], (movers[i].dataset.move === 'left' ? -1 : 1) * (1 - e) * W * (m.stage ? 0.28 : 0.16), 0, 1, e);
-    }
+    scenes.forEach(function (c) { (m.stage ? stage : column)(c, s, e); });
   }
+
+  /* wide screens: the video grows out of the middle and lands on its side of the page while the words come in to meet it */
+  function stage(c, s, e) {
+    var p = clamp((s - c.from) / (c.to - c.from)), g = part(p, 0, 1), k = mix(0.5, 1, g), w = m.w * k, i, t, x = c.flip ? 0 : m.inner - w;
+    if (c.first) put(word, mix((m.inner - m.ww) / 2, 0, g), mix(H * 0.3 - m.wh / 2, H * 0.055, g), mix(1, 0.3, g), 1);   // shrinks up into the corner
+    put(c.demo, mix((m.inner - w) / 2, x, g), mix(H * (c.first ? 0.6 : 0.4), (H - w * 9 / 16) / 2, g) + (c.first ? Math.pow(1 - e, 1.4) * H * 0.5 : 0), k, 1);
+    c.demo.style.setProperty('--even', (1 / k).toFixed(3));   // the pause button keeps its size
+    for (i = 0; i < c.lines.length; i++) { t = part(p, 0.5 + i * 0.09, 0.8 + i * 0.09); put(c.lines[i], (c.flip ? 1 - t : t - 1) * 90, 0, 1, t); }
+    run(c, p >= 1 && s < c.end - H * 0.45);
+  }
+  /* phones: one column; the video grows to the full width and the words rise in under it */
+  function column(c, s) {
+    var e = clamp((s + H - c.dy) / Math.min(H * 0.55, c.dh + H * 0.12)), i, t;
+    if (c.first) put(word, 0, 0, 1, 1);
+    put(c.demo, 0, c.first ? Math.pow(1 - e, 1.4) * H * 0.25 : 0, mix(0.7, 1, e), 1);   // stays clear of the letters above it
+    c.demo.style.removeProperty('--even');
+    for (i = 0; i < c.lines.length; i++) { t = clamp((s + H - c.ly[i]) / (H * 0.24)); put(c.lines[i], 0, (1 - t) * 60, 1, t); }
+    run(c, e >= 1 && s < c.dy + c.dh * 0.6);
+  }
+
+  /* demos: a still picture while it moves; once it is in place the demo starts, silently, from its title card. It pauses when
+     scrolled on, and goes back to the start once out of sight. A visitor who pauses it is left alone. */
+  function run(c, settled) {
+    if (!c.video || c.settled === settled) return;
+    c.settled = settled;
+    if (settled && !c.stopped) start(c);
+    else if (!settled) c.video.pause();
+  }
+  function start(c) { c.video.play().catch(function () { show(c); }); }   // refused (low power mode, say): the button offers play
+  function show(c) {
+    c.hold.setAttribute('aria-label', c.video.paused ? 'Play the demo' : 'Pause the demo');
+    c.hold.querySelector('path').setAttribute('d', c.video.paused ? 'M7 4.5v15l12-7.5z' : 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z');
+  }
+  // a small button stands in for the browser's own controls, which would cover the captions; with reduced motion those stay
+  function rewind(c) { if (c.video.currentTime !== +c.video.dataset.start) c.video.currentTime = +c.video.dataset.start; }
+  scenes.forEach(function (c) {
+    if (!c.video) return;
+    ['play', 'pause'].forEach(function (t) { c.video.addEventListener(t, function () { show(c); }); });
+    [c.hold, c.video].forEach(function (el) { el.addEventListener('click', function () {
+      if (!on) return;
+      c.stopped = !c.video.paused;
+      if (c.stopped) c.video.pause(); else start(c);
+    }); });
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (e) {
+      if (on && !e[e.length - 1].isIntersecting) { c.stopped = false; rewind(c); }
+    }).observe(c.demo);
+  });
+  function controls() { scenes.forEach(function (c) { if (c.video) { c.video.controls = !on; c.hold.hidden = !on; c.settled = undefined; if (on) rewind(c); show(c); } }); }
 
   /* follow the scroll with a little give, so the notches of a mouse wheel come out as one glide */
   function frame(t) {
     var y = window.scrollY, dt = Math.min(0.05, (t - last) / 1000 || 0.016);
-    last = t; at += (y - at) * (1 - Math.exp(-dt * 11));
+    last = t; at += (y - at) * (1 - Math.exp(-dt * 16));
     if (Math.abs(y - at) < 0.3) at = y;
     place(at);
     raf = at === y ? 0 : requestAnimationFrame(frame);
@@ -501,10 +543,11 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
   function setup() {
     on = !calm.matches;
     root.classList.toggle('flow', on);
+    controls();
     if (on) { lay(); return; }
     cancelAnimationFrame(raf); raf = 0;
     root.classList.remove('stagebound');
-    [word, demo].concat(lines, movers, sheet, letters).forEach(function (el) { el.style.transform = el.style.opacity = ''; });
+    scenes.reduce(function (a, c) { return a.concat(c.demo, c.lines); }, [word]).concat(sheet, letters).forEach(function (el) { el.style.transform = el.style.opacity = ''; });
   }
 
   var text = word.textContent; word.textContent = '';
@@ -516,30 +559,10 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
   window.addEventListener('resize', function () { if (m.stage || wide.matches || root.clientWidth !== W) lay(); });
   window.addEventListener('load', lay);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(lay);
-
-  // tabbing to a project that has not slid in yet brings it in
-  movers.forEach(function (el) { el.addEventListener('focusin', function (e) { if (on && e.target.matches(':focus-visible')) el.scrollIntoView({ block: 'center' }); }); });
-
-  /* the demo plays by itself, silently, while it is on screen, and stops when scrolled away. If a visitor pauses it
-     it is left alone. A small button stands in for the browser's own controls, which would cover the captions.
-     With reduced motion the browser's controls stay and it waits for them to press play. */
-  if ('IntersectionObserver' in window && !calm.matches) {
-    var onScreen = false, stopped = false;                 // stopped: the visitor pressed pause
-    var show = function () {
-      hold.setAttribute('aria-label', video.paused ? 'Play the demo' : 'Pause the demo');
-      hold.querySelector('path').setAttribute('d', video.paused ? 'M7 4.5v15l12-7.5z' : 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z');
-    };
-    var start = function () { video.play().catch(show); };   // refused (low power mode, say): the button offers play
-    video.controls = false; hold.hidden = false; show();
-    video.currentTime = 1;                                 // the title card, the same picture as the still, so nothing flickers when it starts
-    ['play', 'pause'].forEach(function (t) { video.addEventListener(t, show); });
-    [hold, video].forEach(function (el) { el.addEventListener('click', function () { stopped = !video.paused; if (stopped) video.pause(); else start(); }); });
-    new IntersectionObserver(function (entries) {
-      onScreen = entries[entries.length - 1].intersectionRatio >= 0.5;
-      if (!onScreen) video.pause();
-      else if (!stopped) start();
-    }, { threshold: 0.5 }).observe(video);
-  }
+  // tabbing to a project that has not come in yet brings it in
+  scenes.forEach(function (c) { c.el.addEventListener('focusin', function (e) {
+    if (m.stage && on && e.target.matches(':focus-visible') && (window.scrollY < c.to || window.scrollY > c.end - H)) window.scrollTo(0, c.to + 2);
+  }); });
 })();
 </script>
 <script>

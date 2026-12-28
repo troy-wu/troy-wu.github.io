@@ -42,11 +42,11 @@ Edit `journal/entries.md`, then commit and push from the Source Control panel. R
 
 ## Projects
 
-The home page is one continuous page: the intro and experience, then the projects. Everything moves in step with the scroll and back again: the rows of the first part spread apart as they leave, the letters of "Projects" come together, Tally's video grows to fill the page and then moves over beside its text, and the other projects slide in from either side. All of it is in the "motion" script in `index.html`. With reduced motion the page is a plain column.
+The home page is one continuous page: the intro and experience, then the projects. Everything moves in step with the scroll and back again: the rows of the first part spread apart as they leave, the letters of "Projects" come together, and each project's video grows into place while its words slide in beside it. All of it is in the "motion" script in `index.html`. With reduced motion the page is a plain column.
 
-To add a project, copy one of the `<article class="other">` blocks in `index.html`. An entry that is not ready can sit there in a comment, as the fitness agent does (anyone can still read it in the source on GitHub).
+Each project is an `<article class="scene">`; copy one to add another, and add the class `flip` to put its video on the left. An entry that is not ready can sit there in a comment, as the fitness agent does (anyone can still read it in the source on GitHub).
 
-Demo videos go in `video/`, each with a still (for Tally, the title card one second in, which is where it starts playing). They have to be silent, because they play by themselves while on screen (not with reduced motion). To change Tally's demo, replace `video/tally.mp4` and `video/tally.jpg`.
+Demo videos go in `video/`, each with a still. A demo shows its still while it moves; once it is in place it plays, from the second given in `data-start`, where the picture should match the still. They have to be silent, because they play by themselves (not with reduced motion). Tweetdle and BasketBot have a drawing in place of a video; to swap one in, use a `<video>` and button like Tally's.
 
 ## What is where
 
