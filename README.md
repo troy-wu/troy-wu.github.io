@@ -44,7 +44,7 @@ Edit `journal/entries.md`, then commit and push from the Source Control panel. R
 
 In `projects/index.html`, copy one of the `<li class="project">` blocks to the top of the list and change its `id`, name and text. The small grey line under the name (`class="state"`) says where it stands, such as "In progress"; leave it out if there is nothing to say. Then add a one-line version to the `more` section of the home page, `index.html`.
 
-A demo video goes in the `projects/` folder with a still from it, shown until someone presses play. Copy the `<video>` tag from Tally's entry and set `width` and `height` to the video's own size. To change Tally's demo, replace `projects/tally.mp4` and `projects/tally.jpg`.
+A demo video goes in the `projects/` folder with a still from it. It has to be silent, because it plays by itself while it is on screen (not with reduced motion). Copy the `<video>` tag from Tally's entry and set `width` and `height` to the video's own size. To change Tally's demo, replace `projects/tally.mp4` and `projects/tally.jpg`.
 
 ## What is where
 
