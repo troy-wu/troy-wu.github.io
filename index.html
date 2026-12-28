@@ -104,7 +104,7 @@ a:hover { background: var(--ink); color: var(--paper); text-decoration: none; }
 .role-head { display: flex; align-items: baseline; gap: 0.7rem; }
 .role-head h2 { font-size: 1.125rem; line-height: 1.3; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; }
 .team { color: var(--mute); font-size: 0.9375rem; }
-.role-head time, .role-head .when { margin-left: auto; color: var(--mute); font-size: 0.9375rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.role-head time { margin-left: auto; color: var(--mute); font-size: 0.9375rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .role p { text-wrap: pretty; }
 
 .more a { font-weight: 650; }
@@ -248,7 +248,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
   .about-it h3 { font-size: clamp(3rem, 16vw, 5rem); }
   .role-head { flex-wrap: wrap; gap: 0 0.6rem; }
   .role-head h2 { order: 1; margin-right: auto; }
-  .role-head time, .role-head .when { order: 2; margin-left: 0; }
+  .role-head time { order: 2; margin-left: 0; }
   .team { order: 3; width: 100%; }
 }
 /* ---------- short laptop screens: a smaller lede so it still fits ---------- */
@@ -282,7 +282,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
       </figure>
       <div class="about">
         <p class="lede">Software engineer building ML infrastructure and AI agents that run in production.</p>
-        <p>I'm a fifth-year student at UBC studying computer science and business, and I graduate in November 2027. So far I've interned as a software engineer at four companies.</p>
+        <p>I'm a fifth-year student at UBC studying computer science and business, and I graduate in December 2027. So far I've interned as a software engineer at four companies.</p>
       </div>
     </section>
 
@@ -293,8 +293,9 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
           <div class="role-head">
             <h2>Google</h2>
             <span class="team">Google Ads</span>
-            <span class="when">Incoming</span>
+            <time>Jun – Sep 2027</time>
           </div>
+          <p>Incoming software engineer intern in New York.</p>
         </li>
         <li class="role">
           <img class="logo" src="images/logos/tesla.svg" width="30" height="30" alt="">
@@ -416,7 +417,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
   <article class="scene">
     <div class="scene-in">
       <div class="demo">
-        <video src="video/basketbot.mp4" poster="video/basketbot.jpg" width="1920" height="1080" controls muted loop playsinline preload="none" aria-label="Demo of BasketBot keeping score on a simulated court"></video>
+        <video src="video/basketbot.mp4" poster="video/basketbot.jpg" width="1920" height="1080" controls muted loop playsinline preload="none" aria-label="Demo of BasketBot keeping score of real shots at an outdoor hoop"></video>
         <button type="button" class="hold" aria-label="Play the demo" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg></button>
       </div>
       <div class="about-it">
