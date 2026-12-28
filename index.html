@@ -9,6 +9,12 @@
 <meta property="og:description" content="Software engineer building ML infrastructure and AI agents. Tesla, Amazon, D2L, Absolute Security.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://troy-wu.github.io/">
+<meta property="og:image" content="https://troy-wu.github.io/images/share.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="2400">
+<meta property="og:image:height" content="1260">
+<meta property="og:image:alt" content="Troy Wu in square dots, above the letters T, R, O, Y and a donut drawn in characters.">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23000'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%23fff' stroke-width='6'/%3E%3C/svg%3E">
@@ -18,8 +24,9 @@
 <link rel="preload" href="fonts/doto.woff2" as="font" type="font/woff2" crossorigin>
 <script>try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 <style>
-/* Layout: one screen. A left sheet a recruiter can read in seconds, and an open
-   floor on the right where soft-body toys made of characters live.
+/* Layout: one continuous page. It opens with a left sheet a recruiter can read in seconds, and an open
+   floor on the right where soft-body toys made of characters live. The projects follow on below.
+   Everything moves in step with the scroll, forwards and back (see "motion" near the end of the page).
    Rule of the page: black, white and plain words; the only colour is the photo and the logos. */
 :root {
   --paper: #ffffff;
@@ -30,7 +37,7 @@
   --font-text: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
   --gutter: clamp(1rem, 3.2vw, 3rem);
-  --gap: clamp(1.25rem, 3.6vh, 2.75rem);   /* the one vertical gap: name, intro, roles, project */
+  --gap: clamp(1.25rem, 3.6vh, 2.75rem);   /* the one vertical gap: name, intro, roles, link to the projects */
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) { --paper: #000000; --ink: #ffffff; --mute: #a6a6a6; color-scheme: dark; }
@@ -44,7 +51,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 html { height: 100%; font-size: clamp(13.5px, 0.5vw + 0.95vh, 18px); -webkit-text-size-adjust: 100%; }
 body {
-  height: 100%; margin: 0;
+  margin: 0;
   background: var(--paper); color: var(--ink);
   font: 400 1rem/1.5 var(--font-text);
   -webkit-font-smoothing: antialiased;
@@ -58,7 +65,8 @@ a:hover { background: var(--ink); color: var(--paper); text-decoration: none; }
 
 /* ---------- frame ---------- */
 .page {
-  min-height: 100%;
+  position: relative; z-index: 0;      /* the toys' canvas is pinned to this screen, so it leaves with it */
+  min-height: 100vh; min-height: 100svh;
   display: grid;
   grid-template-columns: minmax(0, 52rem) minmax(17rem, 1fr);
   grid-template-rows: auto 1fr;
@@ -93,6 +101,8 @@ a:hover { background: var(--ink); color: var(--paper); text-decoration: none; }
 .about { display: grid; gap: 0.8rem; }
 .lede { font-size: 1.7rem; line-height: 1.16; font-weight: 550; letter-spacing: -0.015em; text-wrap: balance; }
 .about p + p { color: var(--mute); }
+.open a { display: inline-block; padding: 0.15rem 0.6rem; background: var(--ink); color: var(--paper); font-weight: 600; text-decoration: none; }
+.open a:hover { background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
 .about b { color: var(--ink); }
 
 .roles { display: grid; gap: clamp(0.7rem, 1.9vh, 1.15rem); }
@@ -105,9 +115,38 @@ a:hover { background: var(--ink); color: var(--paper); text-decoration: none; }
 .role-head time { margin-left: auto; color: var(--mute); font-size: 0.9375rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .role p { text-wrap: pretty; }
 
-.more { max-width: 40rem; font-size: 0.9375rem; line-height: 1.45; color: var(--mute); }
-.more b, .more a { color: var(--ink); }
-.more a:hover { color: var(--paper); }
+.more a { font-weight: 650; }
+
+/* ---------- projects: a plain column of text and video; with motion on, the script adds .flow and .stagebound ---------- */
+
+h3 { margin: 0; }
+.projects { overflow-x: clip; padding-left: max(var(--gutter), env(safe-area-inset-left, 0px)); padding-right: max(var(--gutter), env(safe-area-inset-right, 0px)); }
+.scene-in { display: grid; gap: 2rem; padding-block: clamp(3rem, 12vh, 7rem); }
+.word { font: 900 clamp(4rem, 15vw, 17rem)/0.78 var(--font-dot); letter-spacing: -0.04em; white-space: nowrap; }
+.word { padding-bottom: 0.14em; }
+.word span { display: inline-block; }
+.about-it { display: grid; gap: 0.9rem; max-width: 34rem; }
+.about-it h3 { font: 900 clamp(3rem, 5vw, 5.5rem)/0.8 var(--font-dot); letter-spacing: -0.04em; padding-bottom: 0.1em; }
+.about-it h3 a { text-decoration: none; }
+.about-it p { font-size: 1.125rem; }
+.demo { position: relative; }
+.demo video { display: block; width: 100%; height: auto; }
+.hold { position: absolute; top: 0; right: 0; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 0; background: none; color: #fff; cursor: pointer; transform-origin: 100% 0; transform: scale(var(--even, 1)); }
+.hold:hover { background: #000; }
+.hold:focus-visible { outline-color: #fff; outline-offset: -4px; }
+.end { font-size: 0.9375rem; padding-block: 2rem 3rem; }
+
+/* wide screens: each project gets a stage that holds still for a moment while the scroll moves its parts into place */
+.stagebound .scene { position: relative; height: 145vh; }
+.stagebound .scene.first { height: 160vh; }
+.stagebound .scene:not(.first) { margin-top: -18vh; }     /* the empty edges of two stages overlap, so there is no blank stretch between projects */
+.stagebound .scene-in { position: sticky; top: 0; height: 100vh; display: block; padding: 0; }
+.stagebound .word, .stagebound .demo, .stagebound .about-it { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.stagebound .demo { width: var(--demo-w); }
+.stagebound .about-it { width: 30%; top: 50%; translate: 0 -50%; }
+.stagebound .flip .about-it { left: 70%; }
+.stagebound #projects { position: absolute; top: 32vh; }   /* a link here lands with Tally in place */
+.flow .word span, .stagebound .word, .stagebound .demo, .stagebound [data-line] { will-change: transform, opacity; }
 
 /* ---------- the floor where the donut lives ---------- */
 .home { grid-column: 2; grid-row: 2; display: flex; flex-direction: column; min-width: 0; min-height: 14rem; }
@@ -188,7 +227,7 @@ a:hover { background: var(--ink); color: var(--paper); text-decoration: none; }
 .board-form button { font: inherit; font-size: 0.8125rem; color: var(--paper); background: none; border: 1px solid var(--paper); border-radius: 0; padding: 0.1rem 0.5rem; cursor: pointer; }
 .board-form button:hover { background: var(--paper); color: var(--ink); }
 
-.stage { position: fixed; inset: 0; z-index: 10; pointer-events: none; }
+.stage { position: absolute; inset: 0; z-index: 10; pointer-events: none; }
 .stage canvas { display: block; width: 100%; height: 100%; }
 html.can-grab, html.can-grab * { cursor: grab !important; }
 html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
@@ -206,7 +245,6 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
   .home { order: 2; grid-column: 1; grid-row: auto; position: relative; border: 2px solid var(--ink); min-height: 0; }
   .floor-space { flex: none; height: 17rem; }
   .shelf { padding: 0.55rem 0.7rem 0.65rem; }
-  .stage { position: absolute; }
   .hud { --hud-h: 3rem; padding: 0.6rem 0.75rem 0; gap: 1.4rem; }
   .board { top: 0.5rem; left: 0.5rem; width: min(19rem, calc(100% - 1rem)); padding: 0.6rem 0.75rem 0.7rem; }
   .board-score { font-size: 2.1rem; }
@@ -214,6 +252,8 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
   .board-list li { min-height: 1.85rem; }
   .work { order: 3; }
   .more { order: 4; }
+  .word { font-size: 21vw; }
+  .about-it h3 { font-size: clamp(3rem, 16vw, 5rem); }
   .role-head { flex-wrap: wrap; gap: 0 0.6rem; }
   .role-head h2 { order: 1; margin-right: auto; }
   .role-head time { order: 2; margin-left: 0; }
@@ -228,7 +268,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
 }
 </style>
 </head>
-<body>
+<body id="top">
 <div class="page">
   <header class="top">
     <h1 class="name">Troy Wu</h1>
@@ -236,6 +276,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
       <a class="resume" href="resume.pdf">Resume</a>
       <a href="https://github.com/troy-wu">GitHub</a>
       <a href="https://linkedin.com/in/troy-wu">LinkedIn</a>
+      <a href="#projects">Projects</a>
       <a href="journal/">More about me</a>
       <a href="mailto:troywu5@gmail.com">troywu5@gmail.com</a>
       <button type="button" class="theme" id="theme-toggle" aria-label="Switch between light and dark mode" title="Light or dark mode"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
@@ -249,12 +290,22 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
       </figure>
       <div class="about">
         <p class="lede">Software engineer building ML infrastructure and AI agents that run in production.</p>
-        <p>I'm a fifth-year student at UBC studying computer science and business, and I graduate in November 2027. So far I've interned as a software engineer at four companies.</p>
+        <p class="open"><a href="mailto:troywu5@gmail.com">Open to new grad software engineering roles in 2028</a></p>
+        <p>I'm a fifth-year student at UBC studying computer science and business, and I graduate in December 2027. So far I've interned as a software engineer at four companies.</p>
       </div>
     </section>
 
     <section class="work" aria-label="Experience">
       <ol class="roles">
+        <li class="role">
+          <img class="logo" src="images/logos/google.svg" width="30" height="30" alt="">
+          <div class="role-head">
+            <h2>Google</h2>
+            <span class="team">Google Ads</span>
+            <time>Jun – Sep 2027</time>
+          </div>
+          <p>Incoming software engineer intern in New York.</p>
+        </li>
         <li class="role">
           <img class="logo" src="images/logos/tesla.svg" width="30" height="30" alt="">
           <div class="role-head">
@@ -293,8 +344,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
       </ol>
     </section>
 
-    <p class="more"><a href="https://github.com/04christopher/basketbot"><b>BasketBot</b></a> won ProduHacks out of 50 teams. It keeps score of a basketball game by watching the net with a camera.</p>
-    <p class="more"><a href="https://tweetdle.com"><b>Tweetdle</b></a> is a daily game: guess who wrote each of five tweets, with five guesses.</p>
+    <p class="more"><a href="#projects">Projects ↓</a></p>
   </main>
 
   <aside class="home" aria-label="Soft objects to play with">
@@ -341,6 +391,207 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
   </aside>
 </div>
 
+<section class="projects" aria-label="Projects">
+  <article class="scene first">
+    <span id="projects"></span>
+    <div class="scene-in">
+      <h2 class="word" aria-label="Projects">Projects</h2>
+      <div class="demo">
+        <!-- to change a demo, replace its .mp4 and its still, the .jpg, in video/. The still is the first frame of the video -->
+        <video src="video/tally.mp4" poster="video/tally.jpg" width="1920" height="1080" controls muted loop playsinline preload="none" aria-label="Demo of Tally with made-up sample data"></video>
+        <button type="button" class="hold" aria-label="Play the demo" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg></button>
+      </div>
+      <div class="about-it">
+        <h3 data-line>Tally</h3>
+        <p data-line>Tally is a free finance aggregator for people with money in both Canada and the US. I couldn't find one that was free and easy to use, so I built it to track my own net worth and spending across the two countries.</p>
+        <p data-line>It brings bank, credit card and investment accounts together, shows everything in Canadian or US dollars, and points out things worth a look, like a subscription that went up in price. It runs on your own computer and can't move money.</p>
+      </div>
+    </div>
+  </article>
+  <!-- Fitness agent (in progress), hidden for now:
+       I'm building an always-on agent for my fitness. I'm connecting it to my Fitbit Air so it can pull my metrics and give me more insight into them. -->
+  <article class="scene flip">
+    <div class="scene-in">
+      <div class="demo">
+        <video src="video/tweetdle.mp4" poster="video/tweetdle.jpg" width="1920" height="1080" controls muted loop playsinline preload="none" aria-label="Demo of Tweetdle, played with invented people and tweets"></video>
+        <button type="button" class="hold" aria-label="Play the demo" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg></button>
+      </div>
+      <div class="about-it">
+        <h3 data-line><a href="https://tweetdle.com">Tweetdle</a></h3>
+        <p data-line>A daily game: five tweets, one mystery author, five guesses. Each wrong guess shows you the next tweet and a clue.</p>
+        <p data-line><a href="https://tweetdle.com">Play it at tweetdle.com</a></p>
+      </div>
+    </div>
+  </article>
+  <article class="scene">
+    <div class="scene-in">
+      <div class="demo">
+        <video src="video/basketbot.mp4" poster="video/basketbot.jpg" width="1920" height="1080" controls muted loop playsinline preload="none" aria-label="Demo of BasketBot keeping score of real shots at an outdoor hoop"></video>
+        <button type="button" class="hold" aria-label="Play the demo" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg></button>
+      </div>
+      <div class="about-it">
+        <h3 data-line><a href="https://github.com/04christopher/basketbot">BasketBot</a></h3>
+        <p data-line>Won ProduHacks out of 50 teams. It keeps score of a basketball game by watching the net with a camera.</p>
+        <p data-line><a href="https://github.com/04christopher/basketbot">See the code on GitHub</a></p>
+      </div>
+    </div>
+  </article>
+  <p class="end"><a href="#top">Back to top</a></p>
+</section>
+
+<script>
+/* ---------- motion: every position on the page is worked out from how far it is scrolled, so it runs forwards and back
+   with the scroll, and never on its own. With reduced motion none of this runs and the page is a plain column. ---------- */
+(function () {
+  var root = document.documentElement, $ = function (s) { return document.querySelector(s); }, all = function (s, el) { return [].slice.call((el || document).querySelectorAll(s)); };
+  var calm = window.matchMedia('(prefers-reduced-motion: reduce)'), wide = window.matchMedia('(min-width: 861px) and (min-height: 600px), (min-width: 1100px) and (min-height: 520px)');
+  var word = $('.word'), sheet = all('.name, .links, .intro, .role, .more');
+  var scenes = all('.scene').map(function (el) {
+    return { el: el, demo: $1(el, '.demo'), video: $1(el, 'video'), hold: $1(el, '.hold'), lines: all('[data-line]', el), first: el.classList.contains('first'), flip: el.classList.contains('flip') };
+  });
+  var letters = [], SCATTER = [0.1, 0.55, 0.22, 0.8, 0.38, 1, 0.3, 0.68];   // how far below its place each letter of "Projects" starts
+  var H, W, at = 0, raf = 0, last = 0, on = false, m = {};
+
+  function $1(el, s) { return el.querySelector(s); }
+  function clamp(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+  function part(p, a, b) { p = clamp((p - a) / (b - a)); return p * p * (3 - 2 * p); }   // 0 to 1 between a and b, eased at both ends
+  function mix(a, b, t) { return a + (b - a) * t; }
+  function top(el) { var y = 0; while (el) { y += el.offsetTop; el = el.offsetParent; } return y; }   // where it sits, whatever moves it
+  function put(el, x, y, s, o) {
+    el.style.transform = 'translate3d(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px,0)' + (s === 1 ? '' : ' scale(' + s.toFixed(4) + ')');
+    el.style.opacity = o === 1 ? '' : o.toFixed(3);
+  }
+
+  function measure() {
+    H = window.innerHeight; W = root.clientWidth;
+    root.classList.toggle('stagebound', on && wide.matches);
+    m.stage = root.classList.contains('stagebound');
+    if (m.stage) {
+      m.inner = W - 2 * parseFloat(getComputedStyle($('.projects')).paddingLeft);
+      m.w = Math.min(m.inner * 0.66, H * 0.7 * 16 / 9);    // the video in place: two thirds of the page, or what the height allows
+      root.style.setProperty('--demo-w', m.w + 'px');
+      m.ww = word.offsetWidth; m.wh = word.offsetHeight;
+    }
+    scenes.forEach(function (c) {
+      c.y = top(c.el); c.dy = top(c.demo); c.dh = c.demo.offsetHeight; c.ly = c.lines.map(top);
+      c.end = c.y + c.el.offsetHeight;
+      c.from = c.y - H * (c.first ? 0.3 : 0.6); c.to = c.y + H * (c.first ? 0.3 : 0.12);   // its parts move while the page is between these two
+    });
+    m.word = top(word);
+    m.sheet = sheet.map(function (el) { return { y: top(el), h: el.offsetHeight }; });
+    m.first = $('.page').offsetHeight;
+  }
+
+  function place(s) {
+    var i, e, y, t, o;
+    /* leaving the first part: its rows spread apart, the lower ones trailing further behind, and each fades as it nears the top */
+    for (i = 0; i < sheet.length; i++) {
+      y = m.sheet[i].y; t = m.stage ? s * 0.2 * clamp(y / m.first) : 0;
+      o = clamp((y + m.sheet[i].h + t - s) / Math.min(H * 0.2, y + m.sheet[i].h));   // always solid before any scrolling
+      if (m.stage) put(sheet[i], 0, t, 1, o);
+      else {                                               // phones: rows rise in from the bottom edge
+        e = y < H ? 1 : clamp((s + H - y) / (H * 0.18));
+        put(sheet[i], 0, (1 - e) * 46, 1, e);
+      }
+    }
+    /* the word: letters come up from different depths and lock together */
+    e = m.stage ? clamp((s - scenes[0].y + H) / (H * 0.75)) : clamp((s + H - m.word) / (H * 0.35));
+    for (i = 0; i < letters.length; i++) letters[i].style.transform = 'translate3d(0,' + (SCATTER[i] * Math.pow(1 - e, 1.4) * H * (m.stage ? 0.75 : 0.22)).toFixed(2) + 'px,0)';
+    scenes.forEach(function (c) { (m.stage ? stage : column)(c, s, e); });
+    playing();
+  }
+
+  /* wide screens: the video grows out of the middle and lands on its side of the page while the words come in to meet it */
+  function stage(c, s, e) {
+    var p = clamp((s - c.from) / (c.to - c.from)), g = part(p, 0, 1), k = mix(0.5, 1, g), w = m.w * k, i, t, x = c.flip ? 0 : m.inner - w;
+    if (c.first) put(word, mix((m.inner - m.ww) / 2, 0, g), mix(H * 0.3 - m.wh / 2, H * 0.055, g), mix(1, 0.3, g), 1);   // shrinks up into the corner
+    put(c.demo, mix((m.inner - w) / 2, x, g), mix(H * (c.first ? 0.6 : 0.4), (H - w * 9 / 16) / 2, g) + (c.first ? Math.pow(1 - e, 1.4) * H * 0.5 : 0), k, 1);
+    c.demo.style.setProperty('--even', (1 / k).toFixed(3));   // the pause button keeps its size
+    for (i = 0; i < c.lines.length; i++) { t = part(p, 0.5 + i * 0.09, 0.8 + i * 0.09); put(c.lines[i], (c.flip ? 1 - t : t - 1) * 90, 0, 1, t); }
+  }
+  /* phones: one column; the video grows to the full width and the words rise in under it */
+  function column(c, s) {
+    var e = clamp((s + H - c.dy) / Math.min(H * 0.55, c.dh + H * 0.12)), i, t;
+    if (c.first) put(word, 0, 0, 1, 1);
+    put(c.demo, 0, c.first ? Math.pow(1 - e, 1.4) * H * 0.25 : 0, mix(0.7, 1, e), 1);   // stays clear of the letters above it
+    c.demo.style.removeProperty('--even');
+    for (i = 0; i < c.lines.length; i++) { t = clamp((s + H - c.ly[i]) / (H * 0.24)); put(c.lines[i], 0, (1 - t) * 60, 1, t); }
+  }
+
+  /* demos: each starts, silently, as soon as half of it is on screen, moving or not, so that someone scrolling fast never waits
+     for it. Only the one most in view plays. It pauses when scrolled on, and goes back to the start once out of sight. A visitor
+     who pauses it is left alone. */
+  function playing() {
+    var seen = scenes.map(function (c) {
+      var r = c.demo.getBoundingClientRect();
+      return Math.max(0, Math.min(r.bottom, H) - Math.max(r.top, 0)) / Math.min(r.height, H);
+    }), most = Math.max.apply(null, seen);
+    scenes.forEach(function (c, i) { run(c, most >= 0.5 && seen.indexOf(most) === i); });
+  }
+  function run(c, inView) {
+    if (!c.video || c.inView === inView) return;
+    c.inView = inView;
+    if (inView && !c.stopped) start(c);
+    else if (!inView) c.video.pause();
+  }
+  function start(c) { c.video.play().catch(function () { show(c); }); }   // refused (low power mode, say): the button offers play
+  function show(c) {
+    c.hold.setAttribute('aria-label', c.video.paused ? 'Play the demo' : 'Pause the demo');
+    c.hold.querySelector('path').setAttribute('d', c.video.paused ? 'M7 4.5v15l12-7.5z' : 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z');
+  }
+  // a small button stands in for the browser's own controls, which would cover the captions; with reduced motion those stay
+  function rewind(c) { if (c.video.currentTime) c.video.currentTime = 0; }
+  scenes.forEach(function (c) {
+    if (!c.video) return;
+    ['play', 'pause'].forEach(function (t) { c.video.addEventListener(t, function () { show(c); }); });
+    [c.hold, c.video].forEach(function (el) { el.addEventListener('click', function () {
+      if (!on) return;
+      c.stopped = !c.video.paused;
+      if (c.stopped) c.video.pause(); else start(c);
+    }); });
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (e) {
+      if (on && !e[e.length - 1].isIntersecting) { c.stopped = false; rewind(c); }
+    }).observe(c.demo);
+  });
+  // fetched ahead, once the page itself has loaded, so that there is something to play the moment a demo comes in
+  function fetchAhead() { if (on) scenes.forEach(function (c) { if (c.video) c.video.preload = 'auto'; }); }
+  function controls() { scenes.forEach(function (c) { if (c.video) { c.video.controls = !on; c.hold.hidden = !on; c.inView = undefined; if (on) rewind(c); show(c); } }); }
+
+  /* follow the scroll with a little give, so the notches of a mouse wheel come out as one glide */
+  function frame(t) {
+    var y = window.scrollY, dt = Math.min(0.05, (t - last) / 1000 || 0.016);
+    last = t; at += (y - at) * (1 - Math.exp(-dt * 16));
+    if (Math.abs(y - at) < 0.3) at = y;
+    place(at);
+    raf = at === y ? 0 : requestAnimationFrame(frame);
+  }
+  function go() { if (on && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+  function lay() { if (on) { measure(); at = window.scrollY; place(at); } }
+  function setup() {
+    on = !calm.matches;
+    root.classList.toggle('flow', on);
+    controls();
+    if (on) { lay(); return; }
+    cancelAnimationFrame(raf); raf = 0;
+    root.classList.remove('stagebound');
+    scenes.reduce(function (a, c) { return a.concat(c.demo, c.lines); }, [word]).concat(sheet, letters).forEach(function (el) { el.style.transform = el.style.opacity = ''; });
+  }
+
+  var text = word.textContent; word.textContent = '';
+  text.split('').forEach(function (c) { var s = document.createElement('span'); s.textContent = c; s.setAttribute('aria-hidden', 'true'); word.appendChild(s); letters.push(s); });
+  setup();
+  calm.addEventListener('change', setup);
+  window.addEventListener('scroll', go, { passive: true });
+  // a phone's address bar sliding away changes only the height: not worth a jump
+  window.addEventListener('resize', function () { if (m.stage || wide.matches || root.clientWidth !== W) lay(); });
+  window.addEventListener('load', function () { lay(); fetchAhead(); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(lay);
+  // tabbing to a project that has not come in yet brings it in
+  scenes.forEach(function (c) { c.el.addEventListener('focusin', function (e) {
+    if (m.stage && on && e.target.matches(':focus-visible') && (window.scrollY < c.to || window.scrollY > c.end - H)) window.scrollTo(0, c.to + 2);
+  }); });
+})();
+</script>
 <script>
 /* Soft-body toys drawn in characters, after Andy Sloane's donut.c. The page opens with T, R, O, Y and a big donut.
    Each object is two rings of particles held together with position-based
@@ -1729,7 +1980,6 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     if (game || world.held || e.ctrlKey) return;           // ctrl + wheel is the browser's zoom
     var p = local(e), b = sim.hit(p.x, p.y), k, rx, ry, L = 0, I = 0, w, top;
     if (!b || !b.entered) return;
-    e.preventDefault();                                    // the page stays put while the toy turns
     var d = (Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX) * (e.deltaMode === 1 ? 33 : 1);   // lines to pixels
     sim.centroid(b);
     for (k = 0; k < 2 * N; k++) { rx = b.x[k] - b.cx; ry = b.y[k] - b.cy; L += rx * b.vy[k] - ry * b.vx[k]; I += rx * rx + ry * ry; }
@@ -1738,7 +1988,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     w = Math.max(-top, Math.min(top, w + Math.max(-1, Math.min(1, d / 100)) * 450 / b.R)) - w;   // one notch: the rim speeds up by about 450 px/s
     for (k = 0; k < 2 * N; k++) { b.vx[k] -= w * (b.y[k] - b.cy); b.vy[k] += w * (b.x[k] - b.cx); }
     wake();
-  }, { passive: false });
+  }, { passive: true });                                   // the page scrolls as well, so a toy never gets in the way of the projects
 
   /* ---------- dust:a toy that lands hard kicks up a little dust at its feet, more the harder it lands ---------- */
   var dust = [];
@@ -2208,7 +2458,23 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
 
   if (window.ResizeObserver) { var ro = new ResizeObserver(resized); ro.observe(stage); ro.observe(space); }
   window.addEventListener('resize', resized);
-  window.addEventListener('scroll', function () { measure(); if (asleep) draw(); wake(); }, { passive: true });
+  /* scroll and the toys feel it: the floor moving under them bounces them, more the faster it goes */
+  var scrolled = window.scrollY, bumped = 0;
+  window.addEventListener('scroll', function () {
+    var y = window.scrollY, now = performance.now(), i, k, b, up;
+    measure();
+    if (now - bumped > 140) {
+      if (!reduce && !game && !world.held && world.g > 0 && onScreen()) for (i = 0; i < bodies.length; i++) {
+        b = bodies[i];
+        if (!b.entered || !b.down) continue;
+        up = Math.min(620, Math.abs(y - scrolled) * 4) * (0.6 + Math.random() * 0.6);
+        for (k = 0; k < 2 * N; k++) b.vy[k] -= up;
+      }
+      bumped = now; scrolled = y;
+    }
+    if (asleep) draw();
+    wake();
+  }, { passive: true });
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { colours(); draw(); });
   new MutationObserver(function () { colours(); draw(); }).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
   if (document.fonts && document.fonts.load) document.fonts.load('800 8px "JetBrains Mono"').then(draw);
