@@ -169,6 +169,26 @@ h3 { margin: 0; }
 }
 .toys button:hover, .toys button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 
+/* the two things to do here, as opposed to things to add: big, solid and side by side */
+.play { display: flex; gap: 0.5rem; width: 100%; }
+.play button, .drop-here {
+  display: flex; align-items: center; justify-content: center; gap: 0.55rem;
+  min-height: 3.25rem; padding: 0.4rem 0.9rem; cursor: pointer; white-space: nowrap;
+  font: 700 1.125rem/1.1 var(--font-text); letter-spacing: -0.01em;
+  color: var(--paper); background: var(--ink); border: 2px solid var(--ink); border-radius: 0;
+}
+.play button { flex: 1 1 auto; }
+.play svg { width: 1.35em; height: 1.35em; flex: none; }
+.play button:hover, .play button[aria-pressed="true"], .drop-here:hover { color: var(--ink); background: var(--paper); }
+#toy-float[aria-pressed="true"] path { transform: rotate(180deg); transform-origin: 50% 50%; }   /* the arrows point down for Drop */
+.play button:active { transform: translateY(2px); }
+@media (prefers-reduced-motion: no-preference) {
+  .play button:hover svg { animation: hopping 0.5s ease-out; }
+  @keyframes hopping { 0%, 100% { transform: none; } 40% { transform: translateY(-5px); } 70% { transform: translateY(1px); } }
+}
+#toys-add { width: 100%; }
+#toy-reset { margin-left: auto; }
+
 /* ---------- the game: a big scoreboard over the court, and a top-3 board when it ends ---------- */
 .floor-space { position: relative; }
 .hud {
@@ -228,6 +248,11 @@ h3 { margin: 0; }
 .board-form button:hover { background: var(--paper); color: var(--ink); }
 
 .stage { position: absolute; inset: 0; z-index: 10; pointer-events: none; }
+/* floating: the canvas is pinned to the window and lies over the projects as well */
+.floating .page { z-index: 1; }
+.floating .stage { position: fixed; }
+.floating .play { position: relative; z-index: 11; }   /* toys pass behind these, so Drop can always be pressed */
+.drop-here { position: fixed; right: max(1rem, env(safe-area-inset-right, 0px)); bottom: max(1rem, env(safe-area-inset-bottom, 0px)); z-index: 11; box-shadow: 0 0 0 3px var(--paper); }
 .stage canvas { display: block; width: 100%; height: 100%; }
 html.can-grab, html.can-grab * { cursor: grab !important; }
 html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
@@ -364,21 +389,17 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     </div>
     <div class="shelf">
       <p class="hint"><span id="hint">Grab anything. Stretch it, throw it, stack it.</span></p>
-      <div class="toys" id="toys-add" role="group" aria-label="Add an object">
+      <div class="play" id="toys-more">
+        <button type="button" id="toy-play"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9.5"/><path d="M12 2.5v19M2.5 12h19M5.3 5.3c4 3.6 4 9.8 0 13.4M18.7 5.3c-4 3.6-4 9.8 0 13.4"/></g></svg>Play basketball</button>
+        <button type="button" id="toy-float" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l7-7 7 7M5 20l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span>Float</span></button>
+      </div>
+      <div class="toys" id="toys-add" role="group" aria-label="Add an object, or start over">
         <span class="toys-label">Add</span>
         <button type="button" data-add="donut">Donut</button>
         <button type="button" data-add="ball">Ball</button>
-        <button type="button" data-add="box">Box</button>
-        <button type="button" data-add="star">Star</button>
         <button type="button" data-add="heart">Heart</button>
         <button type="button" data-add="cloud">Cloud</button>
-        <button type="button" data-add="balloon">Balloon</button>
-      </div>
-      <div class="toys" id="toys-more">
-        <button type="button" id="toy-float" aria-pressed="false">Float</button>
-        <button type="button" id="toy-eyes" aria-pressed="false">Eyes</button>
         <button type="button" id="toy-reset">Reset</button>
-        <button type="button" id="toy-play">Play basketball</button>
       </div>
       <div class="toys" id="toys-game" hidden>
         <button type="button" id="game-again" hidden>Play again</button>
@@ -388,6 +409,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
       </div>
     </div>
     <div class="stage" aria-hidden="true"><canvas></canvas></div>
+    <button type="button" class="drop-here" id="float-drop" hidden>Drop</button>
   </aside>
 </div>
 
@@ -617,19 +639,6 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
       } },
       ball: { inner: 0.55, hole: false, dome: 0.55, size: 0.95, at: function (i) {
         var a = i / N * 2 * Math.PI; return [Math.cos(a), Math.sin(a)];
-      } },
-      box: { inner: 0.7, hole: false, dome: 0.1, size: 0.8, at: function (i) {
-        var a = i / N * 2 * Math.PI, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a));
-        var r = Math.pow(Math.pow(c, 10) + Math.pow(s, 10), -0.1);
-        return [r * Math.cos(a), r * Math.sin(a)];
-      } },
-      star: { inner: 0.45, hole: false, dome: 0.3, size: 1.25, at: function (i) {
-        var per = N / 5, seg = Math.floor(i / per), k = (i % per) / per;      // tip, valley, tip
-        var a0 = -Math.PI / 2 + seg * 2 * Math.PI / 5, av = a0 + Math.PI / 5, a1 = a0 + 2 * Math.PI / 5, V = 0.5;
-        var t = k < 0.5 ? k * 2 : (k - 0.5) * 2;
-        var fx = k < 0.5 ? Math.cos(a0) : V * Math.cos(av), fy = k < 0.5 ? Math.sin(a0) : V * Math.sin(av);
-        var gx = k < 0.5 ? V * Math.cos(av) : Math.cos(a1), gy = k < 0.5 ? V * Math.sin(av) : Math.sin(a1);
-        return [fx + (gx - fx) * t, fy + (gy - fy) * t];
       } }
     };
 
@@ -694,17 +703,6 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
       h.puffy = false; h.dome = 0.45; h.size = 1.3; h.lift = 0.12;   // falls at an eighth of the pull
       return h;
     })();
-    // a balloon: an oval, narrower at the bottom, with a little knot; full of helium, so it rises
-    KINDS.balloon = (function () {
-      var pts = [], k, a, d;
-      for (k = 0; k < 120; k++) {
-        a = k / 120 * 2 * Math.PI; d = (a - Math.PI / 2) / 0.13;
-        pts.push([0.78 * Math.cos(a) * (1 - 0.2 * Math.sin(a)), Math.sin(a) + 0.16 * Math.exp(-d * d)]);
-      }
-      var h = letter(pts);
-      h.puffy = false; h.dome = 0.5; h.size = 1.1; h.lift = -0.25;   // pulled up at a quarter of gravity
-      return h;
-    })();
     // the box each shape fills, at unit size, so the page can line letters up
     function shape(kind) {
       var K = KINDS[kind], i, p, o = { minx: Infinity, maxx: -Infinity, miny: Infinity, maxy: -Infinity };
@@ -713,7 +711,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     }
 
     var bodies = [];
-    var world = { w: 800, h: 600, floor: 600, homeL: 0, homeR: 800, g: 2600, held: null, tx: 0, ty: 0, sx: 0, sy: 0, pegs: [], roof: 0 };
+    var world = { w: 800, h: 600, floor: 600, homeL: 0, homeR: 800, g: 2600, held: null, tx: 0, ty: 0, sx: 0, sy: 0, pegs: [], box: null };
 
     function area(b) {
       var A = 0, i, j, x = b.x, y = b.y;
@@ -732,7 +730,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
         x: new Float64Array(P), y: new Float64Array(P), px: new Float64Array(P), py: new Float64Array(P),
         vx: new Float64Array(P), vy: new Float64Array(P), qx: new Float64Array(P), qy: new Float64Array(P),
         gw: new Float64Array(P), gx: new Float64Array(P), gy: new Float64Array(P), gs: 1, ks: K_SHAPE, ox: 0, oy: 0, ci: [], cj: [], cl: [], ca: [],
-        A0: 0, cx: cx, cy: cy, rmax: size, sp: 1e3, th: 0, slot: null, live: false, entered: false, down: false, touch: false
+        A0: 0, cx: cx, cy: cy, rmax: size, sp: 1e3, th: 0, slot: null, live: false, entered: false, out: false, down: false, touch: false
       };
       for (i = 0; i < N; i++) {
         p = K.at(i);
@@ -787,16 +785,16 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
       b.th = th;
       var ax = 0, ay = world.g * b.lift;
       // the floor tilts back toward the toy corner, so nothing rests on the text
-      if (world.g > 0 && world.held !== b) {
+      if (world.g > 0 && world.held !== b && !b.out) {
         if (b.cx < world.homeL + b.R) ax = Math.min(HOME_MAX, 60 + HOME_K * (world.homeL + b.R - b.cx));
         // and a soft fence at the corner's edge for anything that has slowed down, so a pile stacks up instead of spreading
         dx = world.homeL - FENCE - (b.cx - b.R);
         if (dx > 0 && dx < 140 && b.sp < 300) ax += Math.min(14000, 120 * dx);
       }
       // a letter drifts back to its place in the word whenever it is let go, so the name re-forms after every throw
-      if (b.slot !== null && world.g > 0 && world.held !== b) ax += Math.max(-SLOT_MAX, Math.min(SLOT_MAX, SLOT_K * (b.slot - b.cx)));
-      // letters are bottom-heavy: let go of one and it stands itself back up, so the name stays readable (a balloon hangs knot-down the same way)
-      var up = ((b.puffy || b.lift < 0) && world.g > 0 && world.held !== b) ? -K_UP * 80 / b.s * si : 0;
+      if (b.slot !== null && world.g > 0 && world.held !== b && !b.out) ax += Math.max(-SLOT_MAX, Math.min(SLOT_MAX, SLOT_K * (b.slot - b.cx)));
+      // letters are bottom-heavy: let go of one and it stands itself back up, so the name stays readable
+      var up = (b.puffy && world.g > 0 && world.held !== b) ? -K_UP * 80 / b.s * si : 0;
       for (i = 0; i < P; i++) {
         var gx = b.cx + co * b.qx[i] - si * b.qy[i], gy = b.cy + si * b.qx[i] + co * b.qy[i];
         b.vx[i] += (ax + b.ks * (gx - x[i]) - up * (y[i] - b.cy)) * H;
@@ -913,11 +911,21 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     }
 
     function walls(b) {
-      var x = b.x, y = b.y, i, top = Infinity;
+      var x = b.x, y = b.y, i, top = Infinity, q = world.box;
       b.down = false;
+      if (b.out) return;              // on its way out of the bottom of the screen, after Drop
+      if (q) {                        // floating: the edges of the whole page, and no floor to land on
+        for (i = 0; i < P; i++) {
+          x[i] = Math.max(q.x0, Math.min(q.x1, x[i]));
+          y[i] = Math.min(q.y1, y[i]); if (b.entered) y[i] = Math.max(q.y0, y[i]);
+          if (y[i] < top) top = y[i];
+        }
+        if (top > q.y0 + 1) b.entered = true;
+        return;
+      }
       for (i = 0; i < P; i++) {
         if (y[i] > world.floor) { y[i] = world.floor; x[i] -= (x[i] - b.px[i]) * F_FLOOR; b.down = true; }
-        if (b.entered && y[i] < (b.lift < 0 ? world.roof : 0)) { y[i] = b.lift < 0 ? world.roof : 0; x[i] -= (x[i] - b.px[i]) * F_WALL; }
+        if (b.entered && y[i] < 0) { y[i] = 0; x[i] -= (x[i] - b.px[i]) * F_WALL; }
         if (x[i] < 0) { x[i] = 0; y[i] -= (y[i] - b.py[i]) * F_WALL; }
         if (x[i] > world.w) { x[i] = world.w; y[i] -= (y[i] - b.py[i]) * F_WALL; b.rim = true; b.glass = true; }
         if (y[i] < top) top = y[i];
@@ -1008,7 +1016,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
   var LX = -0.5, LY = -0.62, LZ = 0.6;     // light from the upper left, toward the viewer
   var FLOOR = 0.24;                        // never so faint that a body dissolves
   var OUTLINE = 0.28;                      // strength of the line around each object, 0 for none
-  var PATTERN = { donut: [0.07, 7, 2.2], ball: [0.1, 3, 0], box: [0, 0, 0], star: [0, 0, 0], heart: [0, 0, 0], cloud: [0, 0, 0], balloon: [0, 0, 0] };  // amount, count, twist
+  var PATTERN = { donut: [0.07, 7, 2.2], ball: [0.1, 3, 0], heart: [0, 0, 0], cloud: [0, 0, 0] };  // amount, count, twist
   var pa = 0, pf = 0, ps = 0;
   var cw = 6, ch = 11, fs = 10, buf = new Uint8Array(1), bx0 = 0, by0 = 0, bw = 0, bh = 0;
   var nx = new Float64Array(N), ny = new Float64Array(N);
@@ -1053,13 +1061,14 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
       if (y[i] < miny) miny = y[i]; if (y[i] > maxy) maxy = y[i];
     }
     path.closePath();
+    if (wide && (maxy < view.y || miny > view.y + HH)) return;   // not on screen
     if (b.hole) {
       for (i = N - 1; i >= 0; i--) { if (i === N - 1) path.moveTo(x[N + i], y[N + i]); else path.lineTo(x[N + i], y[N + i]); }
       path.closePath();
     }
     // a clear margin, so neighbours read as separate things
     ctx.lineJoin = 'round';
-    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, world.floor); ctx.clip();
+    ctx.save(); ctx.beginPath(); ctx.rect(view.x, view.y, W, wide ? HH : world.floor); ctx.clip();
     ctx.strokeStyle = paper; ctx.lineWidth = 8; ctx.stroke(path);
     ctx.restore();
     ctx.fillStyle = paper; ctx.fill(path, 'evenodd');
@@ -1129,7 +1138,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
 
   // the eye of the R: a small opening that turns with the letter
   function counterOf(b) {
-    if (!b.counter || eyes) return;                // the eyes sit over it
+    if (!b.counter) return;
     var i, sn = 0, cs = 0, dx, dy, k = b.counter;
     for (i = 0; i < 2 * N; i++) { dx = b.x[i] - b.cx; dy = b.y[i] - b.cy; sn += b.qx[i] * dy - b.qy[i] * dx; cs += b.qx[i] * dx + b.qy[i] * dy; }
     ctx.save(); ctx.translate(b.cx, b.cy); ctx.rotate(Math.atan2(sn, cs));
@@ -1140,19 +1149,19 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
 
   function draw() {
     var now0 = performance.now();
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, W, HH);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    look();
+    ctx.setTransform(dpr, 0, 0, dpr, -Math.round(view.x * dpr), -Math.round(view.y * dpr));
     ctx.font = FONT.replace('SIZE', fs);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     if (game) { drawCourt(); drawTrail(); }
-    drawShadows();
-    drawStrings();
-    for (var i = 0; i < bodies.length; i++) { drawBody(bodies[i]); if (eyes) drawEyes(bodies[i]); }
+    if (!floating) drawShadows();
+    for (var i = 0; i < bodies.length; i++) drawBody(bodies[i]);
     if (game) { drawHoop(); drawAim(); drawFire(); }   // rim and net go over the ball, so it drops into them
     if (puffs.length) drawPuffs();
     if (suck) drawInhale();
     if (dust.length) drawDust();
-    if (shreds.length) drawShreds();
     if (naps.length) drawNaps();
     if (dizzy.length) drawDizzy();
     if (giggles.length) drawGiggles();
@@ -1488,8 +1497,8 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
   }
   function startGame() {
     while (timers.length) clearTimeout(timers.pop());
-    pending = 0; bodies.length = 0; world.held = null; pops = []; embers = []; moonEnd = 0; clearTimeout(moonTimer); flakes = []; snowEnd = 0;
-    world.g = 2600; floatBtn.setAttribute('aria-pressed', 'false'); floatBtn.textContent = 'Float';
+    pending = 0; bodies.length = 0; world.held = null; pops = []; embers = []; flakes = []; snowEnd = 0;
+    endFloat();
     game = { lives: LIVES, made: 0, streak: 0, shots: [], ball: null, phase: 'aim', t: 0, over: false, place: -1, named: false };
     fetchBoard();
     placeHoop();
@@ -1571,9 +1580,9 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     var subs = Math.min(24, Math.floor(acc * 480 + 1e-6));   // 8 substeps to every 1/60 s; slowed, a few each frame keeps it smooth
     acc = subs === 24 ? 0 : acc - subs / 480;
     while (subs > 0) { v = sim.step(Math.min(8, subs)); subs -= 8; n++; }
-    if (n) { inhale(dt * pace); referee(); landings(); towers(); popping(); }
+    if (n) { inhale(dt * pace); referee(); landings(); towers(); drift(dt * pace); comeBack(); }
     draw();
-    if (n) still = (v < 2.5 && pace === 1 && !world.held && !suck && !pops.length && !puffs.length && !dust.length && !shreds.length && !naps.length && !dizzy.length && !giggles.length && !whees.length && !flakes.length && performance.now() > snowEnd && !embers.length && !aim.t && !(game && (net.busy > 0.6 || game.phase === 'flight' || game.phase === 'done' || wobble()))) ? still + n : 0;
+    if (n) still = (v < 2.5 && pace === 1 && !world.held && !suck && !pops.length && !puffs.length && !dust.length && !naps.length && !dizzy.length && !giggles.length && !whees.length && !flakes.length && performance.now() > snowEnd && !embers.length && !aim.t && !(game && (net.busy > 0.6 || game.phase === 'flight' || game.phase === 'done' || wobble()))) ? still + n : 0;
     if (still > 45) { asleep = true; return; }
     raf = requestAnimationFrame(frame);
   }
@@ -1599,14 +1608,33 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
   function letterUnit() { return Math.max(30, Math.min((world.homeR - world.homeL) * 0.68 / wordWidth(), world.floor * 0.34 / 1.3, 150)); }
   // the big donut takes the rest of the corner; everything else you add is sized against it
   function bigRadius() { return big || Math.max(40, Math.min((world.homeR - world.homeL) * 0.185, world.floor * 0.24, 150)); }
+  /* The toys keep one set of coordinates, measured from the corner of the box the canvas normally fills: the first screen, or the
+     tank on phones. While they float the canvas is pinned to the window instead, and looks at whatever part of the page is showing. */
+  var floating = false, wide = false, view = { x: 0, y: 0 }, pageEl = document.querySelector('.page'), homeEl = stage.parentNode;
+  var dropHere = document.getElementById('float-drop'), shelf = document.querySelector('.shelf');
+  function origin() {
+    var el = getComputedStyle(homeEl).position === 'relative' ? homeEl : pageEl, q = el.getBoundingClientRect();
+    return { left: q.left + el.clientLeft, top: q.top + el.clientTop, w: el.clientWidth, h: el.clientHeight };
+  }
+  function look() {
+    if (!wide) { view.x = view.y = 0; return; }
+    var o = origin(); view.x = -o.left; view.y = -o.top;
+  }
+  function setWide(on) {
+    wide = on;
+    root.classList.toggle('floating', on);
+    measure();
+  }
   function measure() {
-    var sr = stage.getBoundingClientRect(), hr = space.getBoundingClientRect();
-    W = sr.width; HH = sr.height;
-    world.w = W; world.h = HH;
-    world.floor = Math.min(hr.bottom - sr.top, HH);
+    var sr = origin(), hr = space.getBoundingClientRect(), cr = stage.getBoundingClientRect();
+    W = cr.width; HH = cr.height;
+    world.w = sr.w; world.h = sr.h;
+    world.floor = Math.min(hr.bottom - sr.top, sr.h);
+    world.box = floating ? { x0: -sr.left, x1: root.clientWidth - sr.left, y0: -sr.top - window.scrollY, y1: root.scrollHeight - window.scrollY - sr.top } : null;
+    look();
+    dropHere.hidden = !floating || shelf.getBoundingClientRect().bottom > 0;   // once the shelf has scrolled away, Drop stays within reach
     world.homeL = hr.left - sr.left; world.homeR = hr.right - sr.left;
     spaceTop = hr.top - sr.top;
-    world.roof = Math.max(0, spaceTop) + 6;             // a balloon floats up to the top of the corner, not over the page
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     var pw = Math.round(W * dpr), ph = Math.round(HH * dpr);
     if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; }
@@ -1618,17 +1646,17 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     var lo = world.homeL + R + 6, hi = Math.max(lo, world.homeR - R - 6);
     if (x === undefined) x = lo + (hi - lo) * Math.random();
     var y = resting ? world.floor - R * 1.3 : -R * 1.3 - 12;
-    if (kind === 'balloon') { y = world.roof + (world.floor - world.roof) * 0.45; resting = true; }   // let go in mid-air, it rises
+    if (floating) y = reduce ? view.y + HH * 0.3 : view.y - R * 1.3 - 12;   // it drifts in from the top of the window
     var b = sim.add(kind, x, y, R, (Math.random() - 0.5) * 80, (Math.random() - 0.5) * 2);
     if (resting) b.entered = true;
     return b;
   }
   function settle() { for (var i = 0; i < 600 && sim.step() > 2; i++) {} }
-  // the opening: T, R, O, Y drop in and stand in a row; the big donut lands beside them; then a ball and a star drop in
+  // the opening: T, R, O, Y drop in and stand in a row; the big donut lands beside them; then a ball drops in
   function start() {
     while (timers.length) clearTimeout(timers.pop());
     bodies.length = 0; world.held = null; made = 0; pending = 0; big = 0;
-    var unit = letterUnit(), x = world.homeL + 4, slots = {}, R, dx;
+    var unit = letterUnit(), x = world.homeL + 4, R, dx;
     function later(ms, fn) {
       if (reduce) return fn();
       pending++;
@@ -1636,7 +1664,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     }
     WORD.forEach(function (k, n) {
       var bx = sim.shape(k), cx = x - bx.minx * unit;
-      slots[k] = cx; x += (bx.maxx - bx.minx + GAP) * unit;
+      x += (bx.maxx - bx.minx + GAP) * unit;
       later(140 * n, function () {
         var b = sim.add(k, cx, reduce ? world.floor - bx.maxy * unit - 1 : -bx.maxy * unit - 10, unit, 0, 0);
         b.slot = cx; if (reduce) b.entered = true;
@@ -1646,27 +1674,28 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     big = R; dx = Math.min(x + R + 4, world.w - R - 2);
     later(1100, function () {
       var d = sim.add('donut', dx, reduce ? world.floor - R - 1 : -R - 12, R, 0, 0);
-      if (reduce) d.entered = true;
+      d.spot = dx; if (reduce) d.entered = true;
     });
     later(1750, function () { var b = sim.add('ball', x + R * 0.1, reduce ? world.floor - 2.2 * R : -R * 0.5, R * 0.3, 0, 0); if (reduce) b.entered = true; });
-    later(2150, function () { var b = sim.add('star', (slots.O + slots.Y) / 2, reduce ? world.floor - 1.8 * unit : -R * 0.5, R * 0.27, 0, 0); if (reduce) b.entered = true; });
     if (reduce) { settle(); draw(); } else wake();
   }
 
   /* ---------- pointer: grab, drag, throw ---------- */
-  var pointerId = null, swallowClick = false;
+  var pointerId = null, swallowClick = false, finger = null;   // finger: where in the window the pointer is
   function local(e) {
-    var r = stage.getBoundingClientRect();
+    var r = origin();
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   }
+  function covered(e) { return wide && e.target.closest && e.target.closest('.play button, .drop-here'); }   // a toy behind one of the big buttons
   window.addEventListener('pointerdown', function (e) {
     swallowClick = false;
+    if (covered(e)) return;
     if (pointerId !== null || (e.pointerType === 'mouse' && e.button !== 0)) return;
     var p = local(e), b = sim.hit(p.x, p.y);
     if (!b || (game && (b !== game.ball || game.phase !== 'aim'))) return;   // while playing, only the ball waiting behind the line
     e.preventDefault();
     swallowClick = true;
-    pointerId = e.pointerId;
+    pointerId = e.pointerId; finger = { clientX: e.clientX, clientY: e.clientY };
     sim.grab(b, p.x, p.y);
     root.classList.add('grabbing');
     try { root.setPointerCapture(pointerId); } catch (err) {}
@@ -1674,8 +1703,8 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
   }, true);
   window.addEventListener('pointermove', function (e) {
     var p = local(e);
-    if (e.pointerId === pointerId) { world.tx = game ? Math.min(p.x, hoop.line - hoop.r - 2) : p.x; world.ty = p.y; wake(); }   // the ball cannot be carried over the line
-    else if (pointerId === null && e.pointerType === 'mouse') root.classList.toggle('can-grab', !!sim.hit(p.x, p.y));
+    if (e.pointerId === pointerId) { finger = { clientX: e.clientX, clientY: e.clientY }; world.tx = game ? Math.min(p.x, hoop.line - hoop.r - 2) : p.x; world.ty = p.y; wake(); }   // the ball cannot be carried over the line
+    else if (pointerId === null && e.pointerType === 'mouse') root.classList.toggle('can-grab', !covered(e) && !!sim.hit(p.x, p.y));
   }, true);
   function letGo(e) {
     if (e.pointerId !== pointerId) return;
@@ -1691,8 +1720,8 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
   }, true);
   // on touch screens, holding an object must not scroll the page
   window.addEventListener('touchstart', function (e) {
-    var t = e.touches[0], r = stage.getBoundingClientRect();
-    if (t && sim.hit(t.clientX - r.left, t.clientY - r.top)) e.preventDefault();
+    var t = e.touches[0], p = t && local(t);
+    if (t && !covered(e) && sim.hit(p.x, p.y)) e.preventDefault();
   }, { passive: false, capture: true });
 
   /* ---------- hops: double-tap a toy, or type T R O Y, and it jumps and flips ---------- */
@@ -1892,7 +1921,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
   var puffs = [];
   window.addEventListener('pointerdown', function (e) {
     if (game || world.held || (e.pointerType === 'mouse' && e.button !== 0) || e.target.closest('a, button, input')) return;
-    var p = local(e), r = space.getBoundingClientRect(), s = stage.getBoundingClientRect();
+    var p = local(e), r = space.getBoundingClientRect(), s = origin();
     if (p.x < r.left - s.left || p.x > r.right - s.left || p.y < r.top - s.top || p.y > world.floor) return;   // only the open floor
     var reach = Math.max(130, bigRadius() * 2.6), i, k, b, dx, dy, d, f, v, spin;
     for (i = 0; i < bodies.length; i++) {
@@ -1928,7 +1957,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
   var suck = null, SUCK_WAIT = 350;
   window.addEventListener('pointerdown', function (e) {
     if (game || world.held || suck || (e.pointerType === 'mouse' && e.button !== 0) || e.target.closest('a, button, input')) return;
-    var p = local(e), r = space.getBoundingClientRect(), s = stage.getBoundingClientRect();
+    var p = local(e), r = space.getBoundingClientRect(), s = origin();
     if (p.x < r.left - s.left || p.x > r.right - s.left || p.y < r.top - s.top || p.y > world.floor) return;   // the same open floor as the puff
     suck = { x: p.x, y: p.y, id: e.pointerId, t: performance.now() };
   });
@@ -1973,6 +2002,73 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
       for (k = 0; k < 14; k++) ctx.fillText('.', suck.x + rad * Math.cos(k * 0.449 + i), Math.min(world.floor - 4, suck.y + rad * Math.sin(k * 0.449 + i)));
     }
     ctx.globalAlpha = 1;
+  }
+
+  /* ---------- float: gravity goes, and the toys drift over the whole page. Each one wanders around the window on its own slow
+     path, and when the page is scrolled they come after it, so they turn up among the projects too ---------- */
+  function drift(dt) {
+    if (!floating || reduce || suck) return;
+    var t = performance.now() / 1000, i, k, b, dx, dy, d, far, sp, pull, vx, vy, mx, my;
+    for (i = 0; i < bodies.length; i++) {
+      b = bodies[i];
+      if (b === world.held) continue;
+      if (!b.way) b.way = [Math.random() * 6.3, Math.random() * 6.3, 0.1 + Math.random() * 0.08, 0.13 + Math.random() * 0.08];
+      mx = Math.max(0, W / 2 - b.R * 0.7); my = Math.max(0, HH / 2 - b.R * 0.7);
+      dx = view.x + W / 2 + mx * Math.sin(t * b.way[2] + b.way[0]) - b.cx;
+      dy = view.y + HH / 2 + my * Math.sin(t * b.way[3] + b.way[1]) - b.cy;
+      d = Math.hypot(dx, dy) || 1;
+      far = Math.max(0, view.y - b.cy, b.cy - view.y - HH) / HH;   // how many screens behind it is
+      sp = Math.min(2600, d * (far ? 1.6 : 0.4)); pull = Math.min(1, dt * (far ? 4 : 0.9));   // gentle on screen, so a throw still flies
+      for (vx = vy = 0, k = 0; k < 2 * N; k++) { vx += b.vx[k]; vy += b.vy[k]; }
+      dx = (dx / d * sp - vx / (2 * N)) * pull; dy = (dy / d * sp - vy / (2 * N)) * pull;
+      for (k = 0; k < 2 * N; k++) { b.vx[k] += dx; b.vy[k] += dy; }
+    }
+  }
+  function shift(b, dx, dy) {
+    for (var k = 0; k < 2 * N; k++) { b.x[k] += dx; b.y[k] += dy; b.px[k] += dx; b.py[k] += dy; }
+    sim.centroid(b);
+  }
+  function setFloat(on) {
+    var i, k, b, ux, uy;
+    if (on === floating) return;
+    floating = on; world.g = on ? 0 : 2600; moonEnd = 0; clearTimeout(moonTimer);   // Float or Drop also ends moon gravity
+    showFloat();
+    if (on) setWide(true); else measure();                 // after Drop the canvas stays pinned until the last toy is home
+    for (i = 0; i < bodies.length; i++) {
+      b = bodies[i];
+      if (on) {                                            // a small push so they lift off
+        b.out = false;
+        ux = (Math.random() - 0.5) * 160; uy = -90 - Math.random() * 110;
+        for (k = 0; k < 2 * N; k++) { b.vx[k] += ux; b.vy[k] += uy; }
+        continue;
+      }
+      b.out = true;                                        // Drop: everything falls off the screen and comes back in from the top
+    }
+    if (!on && reduce) { comeBack(); comeBack(); settle(); comeBack(); draw(); } else wake();
+  }
+  function comeBack() {
+    if (!wide || floating) return;
+    var i, b, top, home = true, x, word = bodies.some(function (o) { return o.out && o.slot !== null; });   // the letters go first, so the name reads right
+    for (i = 0; i < bodies.length; i++) {
+      b = bodies[i];
+      if (b.out && b !== world.held && (b.slot !== null || !word) && (reduce || Math.min.apply(null, b.y) > Math.max(view.y + HH, world.floor))) {
+        top = 0;
+        bodies.forEach(function (o) { if (!o.out && !o.entered) top = Math.min(top, o.cy - o.R); });   // above whatever is still on its way in
+        x = b.slot !== null ? b.slot : b.kind === 'donut' && b.spot ? b.spot : world.homeL + b.R + 6 + Math.max(0, world.homeR - world.homeL - 2 * b.R - 12) * Math.random();
+        sim.centroid(b); shift(b, x - b.cx, top - b.R - 12 - b.cy);
+        b.vx.fill(0); b.vy.fill(0); b.out = b.entered = false;
+      }
+      if (b.out || !b.entered) home = false;
+    }
+    if (home) setWide(false);
+  }
+  function endFloat() {                                    // at once, for Reset and the game, which clear the toys anyway
+    floating = false; world.g = 2600; moonEnd = 0; clearTimeout(moonTimer);
+    showFloat(); setWide(false);
+  }
+  function showFloat() {
+    floatBtn.setAttribute('aria-pressed', String(floating));
+    floatBtn.querySelector('span').textContent = floating ? 'Drop' : 'Float';
   }
 
   /* ---------- spins: turn the mouse wheel (or scroll a trackpad) over a toy and it spins that way, rolling off along the floor ---------- */
@@ -2057,54 +2153,6 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     }
   }
 
-  /* ---------- pop: poke a balloon with one of the star's points and it bursts, and the other toys jump at the bang ---------- */
-  var shreds = [];
-  function popping() {
-    var i, j, k, s, b, tx, ty, d, svx, svy, bvx, bvy;
-    if (game) return;
-    for (i = 0; i < bodies.length; i++) {
-      s = bodies[i];
-      if (s.kind !== 'star') continue;
-      for (j = 0; j < bodies.length; j++) {
-        b = bodies[j];
-        if (b.kind !== 'balloon' || Math.hypot(b.cx - s.cx, b.cy - s.cy) > b.rmax + s.rmax) continue;
-        for (svx = svy = bvx = bvy = 0, k = 0; k < N; k++) { svx += s.vx[k] / N; svy += s.vy[k] / N; bvx += b.vx[k] / N; bvy += b.vy[k] / N; }
-        // a gentle touch only bumps it; a point pressed in by hand, or coming in fast, pops it
-        if (world.held !== s && world.held !== b && Math.hypot(svx - bvx, svy - bvy) < 200) continue;
-        for (k = 0; k < N; k++) {
-          if (Math.hypot(s.qx[k], s.qy[k]) < s.R * 0.92) continue;   // only the five points are sharp
-          d = Math.hypot(b.cx - s.x[k], b.cy - s.y[k]) || 1;
-          tx = s.x[k] + (b.cx - s.x[k]) * 5 / d; ty = s.y[k] + (b.cy - s.y[k]) * 5 / d;   // a step in from the tip, since contact pushes the edges apart
-          if (sim.inside(b, tx, ty)) { burst(b); return; }
-        }
-      }
-    }
-  }
-  function burst(b) {
-    var k, a, now = performance.now();
-    sim.remove(b);
-    pops.push({ x: Math.max(world.homeL + 30, Math.min(world.w - 30, b.cx)), y: Math.max(spaceTop + 30, b.cy - b.R * 0.6), t: now, text: 'Pop!' });
-    if (!reduce) for (k = 0; k < 12; k++) {                // bits of rubber fly out from where it was, and fall
-      a = k / 12 * 2 * Math.PI + Math.random() * 0.4;
-      shreds.push({ x: b.cx, y: b.cy, vx: Math.cos(a) * (160 + Math.random() * 180), vy: Math.sin(a) * (160 + Math.random() * 180) - 80, c: '~\',`'[k % 4], t: now });
-    }
-    bodies.forEach(function (o) {                          // the bang makes everyone jump, a beat apart
-      if (o.entered) timers.push(setTimeout(function () { startle(o); }, reduce ? 0 : 20 + Math.random() * 120));
-    });
-    wake();
-  }
-  function drawShreds() {
-    var now = performance.now(), i, q, s;
-    shreds = shreds.filter(function (q) { return now - q.t < 700; });
-    ctx.font = FONT.replace('SIZE', 12); ctx.fillStyle = ink;
-    for (i = 0; i < shreds.length; i++) {
-      q = shreds[i]; s = (now - q.t) / 1000;
-      ctx.globalAlpha = 0.8 * (1 - s / 0.7);
-      ctx.fillText(q.c, q.x + q.vx * s, Math.min(world.floor - 3, q.y + q.vy * s + 700 * s * s));
-    }
-    ctx.globalAlpha = 1; ctx.font = FONT.replace('SIZE', fs);
-  }
-
   /* ---------- shadows: anything off the ground casts a soft shadow on the floor, smaller and fainter the higher it goes ---------- */
   function drawShadows() {
     var i, k, b, lo, hi, top, h, f, hw, cx, t, x;
@@ -2123,22 +2171,6 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
       }
     }
     ctx.globalAlpha = 1; ctx.font = FONT.replace('SIZE', fs);
-  }
-
-  // a balloon's string: a few wiggly characters hanging from the knot, swaying as it moves
-  function drawStrings() {
-    var i, k, b, d, best, kx, ky, dx, dy, j, sway, t = reduce ? 0 : performance.now() / 300;
-    for (i = 0; i < bodies.length; i++) {
-      b = bodies[i];
-      if (b.kind !== 'balloon') continue;
-      dx = -Math.sin(b.th); dy = Math.cos(b.th); best = -Infinity;
-      for (k = 0; k < N; k++) { d = b.x[k] * dx + b.y[k] * dy; if (d > best) { best = d; kx = b.x[k]; ky = b.y[k]; } }   // the knot is the lowest point
-      for (j = 1; j <= 7; j++) {
-        sway = Math.sin(t + j * 0.8) * j * 0.5;
-        if (ky + j * 7 > world.floor) break;
-        ctx.fillText(j % 2 ? '(' : ')', kx + sway, ky + j * 7);
-      }
-    }
   }
 
   /* ---------- dizzy: whirl a toy round and round, or shake it hard, and when you let go stars circle over its head ---------- */
@@ -2215,60 +2247,6 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     ctx.globalAlpha = 1;
   }
 
-  /* ---------- eyes: the Eyes button gives every toy a pair that follows the pointer (or your finger), blinks now and then, and shuts for naps ---------- */
-  var eyes = false, gaze = null, glance = 0, blinkTimer = 0, eyesBtn = document.getElementById('toy-eyes');
-  // where they sit on each shape, at unit size from its middle: left, right, height, radius
-  var EYES = { T: [-0.2, 0.2, -0.33, 0.15], R: [-0.2, 0.15, -0.26, 0.15], O: [-0.17, 0.17, -0.44, 0.14], Y: [-0.31, 0.31, -0.42, 0.14],
-    donut: [-0.24, 0.24, -0.66, 0.18], ball: [-0.3, 0.3, -0.2, 0.25], box: [-0.32, 0.32, -0.25, 0.26], star: [-0.18, 0.18, -0.12, 0.16], heart: [-0.32, 0.32, -0.2, 0.22], cloud: [-0.1, 0.35, -0.2, 0.17] };
-  function drawEyes(b) {
-    var e = EYES[b.kind], now = performance.now(), i, k, qx, qy, dx, dy, xx = 0, xy = 0, yx = 0, yy = 0, sx = 0, sy = 0, sxy = 0, det, x, y, r, d, reach, look;
-    if (!e) return;
-    sim.centroid(b);
-    for (i = 0; i < 2 * N; i++) {                          // how the body is turned and stretched right now, so the eyes move with it
-      qx = b.qx[i]; qy = b.qy[i]; dx = b.x[i] - b.cx; dy = b.y[i] - b.cy;
-      xx += dx * qx; xy += dx * qy; yx += dy * qx; yy += dy * qy; sx += qx * qx; sy += qy * qy; sxy += qx * qy;
-    }
-    det = sx * sy - sxy * sxy || 1;
-    look = game ? { x: (hoop.x0 + hoop.x1) / 2, y: hoop.y } : gaze;   // in the game the ball has its eyes on the hoop
-    r = Math.max(3.5, e[3] * b.s);
-    ctx.lineWidth = Math.max(1, Math.min(2, r * 0.12)); ctx.strokeStyle = ink; ctx.lineCap = 'round';
-    for (k = 0; k < 2; k++) {
-      qx = (e[k] * sy - e[2] * sxy) / det * b.s; qy = (e[2] * sx - e[k] * sxy) / det * b.s;
-      x = b.cx + xx * qx + xy * qy; y = b.cy + yx * qx + yy * qy;
-      ctx.fillStyle = darkInk ? ink : paper;               // white with a black pupil, in both modes
-      if (dozing || b.blink > now) {                       // shut: a lid with a curved line across it
-        ctx.fillStyle = paper;
-        ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill();
-        ctx.beginPath(); ctx.arc(x, y - r * 0.35, r * 0.85, 0.5, 2.64); ctx.stroke();
-        continue;
-      }
-      ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); ctx.stroke();
-      dx = look ? look.x - x : 0; dy = look ? look.y - y : 0; d = Math.hypot(dx, dy) || 1;
-      reach = Math.min(r * 0.45, d * 0.25);                // the pupil stops short of the rim, and centres when you point right at it
-      ctx.fillStyle = darkInk ? paper : ink;
-      ctx.beginPath(); ctx.arc(x + dx / d * reach, y + dy / d * reach, r * 0.48, 0, 6.2832); ctx.fill();
-    }
-  }
-  // when nothing is moving, a glance or a blink only needs one redraw, not the whole loop
-  function peek() { if (asleep && !glance) glance = requestAnimationFrame(function () { glance = 0; draw(); }); }
-  ['pointerdown', 'pointermove'].forEach(function (type) {
-    window.addEventListener(type, function (e) { gaze = local(e); if (eyes) peek(); });
-  });
-  function blink() {                                       // one toy at a time
-    var b = bodies[Math.floor(Math.random() * bodies.length)];
-    blinkTimer = setTimeout(blink, 500 + Math.random() * 1400);
-    if (!b || document.hidden) return;
-    b.blink = performance.now() + 130;
-    peek(); setTimeout(peek, 150);
-  }
-  eyesBtn.addEventListener('click', function () {
-    eyes = !eyes;
-    eyesBtn.setAttribute('aria-pressed', String(eyes));
-    clearTimeout(blinkTimer);
-    if (eyes && !reduce) blink();
-    peek();
-  });
-
   /* ---------- the buttons ---------- */
   var floatBtn = document.getElementById('toy-float');
   Array.prototype.forEach.call(document.querySelectorAll('[data-add]'), function (btn) {
@@ -2284,18 +2262,8 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
       wake();
     });
   });
-  floatBtn.addEventListener('click', function () {
-    var off = world.g > 0, i, k, b;
-    world.g = off ? 0 : 2600; moonEnd = 0; clearTimeout(moonTimer);   // Float or Drop also ends moon gravity
-    floatBtn.setAttribute('aria-pressed', String(off));
-    floatBtn.textContent = off ? 'Drop' : 'Float';
-    if (off) for (i = 0; i < bodies.length; i++) {      // a small push so they lift off
-      b = bodies[i];
-      var ux = (Math.random() - 0.5) * 160, uy = -90 - Math.random() * 110;
-      for (k = 0; k < 2 * N; k++) { b.vx[k] += ux; b.vy[k] += uy; }
-    }
-    wake();
-  });
+  floatBtn.addEventListener('click', function () { setFloat(!floating); });
+  dropHere.addEventListener('click', function () { setFloat(false); });
   document.getElementById('theme-toggle').addEventListener('click', function () {
     var next = darkInk ? 'light' : 'dark';
     root.setAttribute('data-theme', next);
@@ -2393,8 +2361,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
     ctx.globalAlpha = 1;
   }
   document.getElementById('toy-reset').addEventListener('click', function () {
-    world.g = 2600; floatBtn.setAttribute('aria-pressed', 'false'); floatBtn.textContent = 'Float';
-    moonEnd = 0; clearTimeout(moonTimer);
+    endFloat();
     start();
   });
   ui['toy-play'].addEventListener('click', startGame);
@@ -2445,11 +2412,12 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
   function resized() {
     measure();
     for (var i = 0; i < bodies.length; i++) {            // keep objects on stage, without a kick
-      var b = bodies[i], k, dx, dy;
+      var b = bodies[i], dx, dy, lo, hi;
       sim.centroid(b);
-      dx = Math.min(Math.max(b.cx, b.R), Math.max(b.R, W - b.R)) - b.cx;
-      dy = Math.min(b.cy, world.floor - b.R * 0.6) - b.cy;
-      if (b.entered && (dx || dy)) for (k = 0; k < 2 * N; k++) { b.x[k] += dx; b.y[k] += dy; b.px[k] += dx; b.py[k] += dy; }
+      lo = floating ? world.box.x0 : 0; hi = floating ? world.box.x1 : world.w;
+      dx = Math.min(Math.max(b.cx, lo + b.R), Math.max(lo + b.R, hi - b.R)) - b.cx;
+      dy = Math.min(b.cy, (floating ? world.box.y1 : world.floor) - b.R * 0.6) - b.cy;
+      if (b.entered && !b.out && (dx || dy)) shift(b, dx, dy);
     }
     if (reduce) { settle(); draw(); } else wake();
   }
@@ -2463,6 +2431,7 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
   window.addEventListener('scroll', function () {
     var y = window.scrollY, now = performance.now(), i, k, b, up;
     measure();
+    if (wide && world.held) { var f = local(finger); world.tx = f.x; world.ty = f.y; }   // a toy in hand comes along
     if (now - bumped > 140) {
       if (!reduce && !game && !world.held && world.g > 0 && onScreen()) for (i = 0; i < bodies.length; i++) {
         b = bodies[i];
