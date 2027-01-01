@@ -169,17 +169,16 @@ h3 { margin: 0; }
 }
 .toys button:hover, .toys button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 
-/* the two things to do here, as opposed to things to add: big, solid and side by side */
-.play { display: flex; gap: 0.5rem; width: 100%; }
+/* the two things to do here, as opposed to things to add: the same look, a little bigger, on a row of their own */
+.play { display: flex; flex-wrap: wrap; gap: 0.4rem; width: 100%; }
 .play button, .drop-here {
-  display: flex; align-items: center; justify-content: center; gap: 0.55rem;
-  min-height: 3.25rem; padding: 0.4rem 0.9rem; cursor: pointer; white-space: nowrap;
-  font: 700 1.125rem/1.1 var(--font-text); letter-spacing: -0.01em;
-  color: var(--paper); background: var(--ink); border: 2px solid var(--ink); border-radius: 0;
+  display: flex; align-items: center; justify-content: center; gap: 0.4rem;
+  padding: 0.35rem 0.75rem; cursor: pointer; white-space: nowrap;
+  font: 600 0.9375rem/1.4 var(--font-text);
+  color: var(--ink); background: var(--paper); border: 1px solid var(--ink); border-radius: 0;
 }
-.play button { flex: 1 1 auto; }
-.play svg { width: 1.35em; height: 1.35em; flex: none; }
-.play button:hover, .play button[aria-pressed="true"], .drop-here:hover { color: var(--ink); background: var(--paper); }
+.play svg { width: 1.15em; height: 1.15em; flex: none; }
+.play button:hover, .play button[aria-pressed="true"], .drop-here:hover { color: var(--paper); background: var(--ink); }
 #toy-float[aria-pressed="true"] path { transform: rotate(180deg); transform-origin: 50% 50%; }   /* the arrows point down for Drop */
 .play button:active { transform: translateY(2px); }
 @media (prefers-reduced-motion: no-preference) {
@@ -284,7 +283,6 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
   .role-head time { order: 2; margin-left: 0; }
   .team { order: 3; width: 100%; }
 }
-@media (max-width: 380px) { .play { gap: 0.35rem; } .play button { font-size: 1rem; gap: 0.4rem; padding-inline: 0.5rem; } .toys { gap: 0.3rem; } .toys button { padding-inline: 0.45rem; } }   /* the smallest phones: both buttons still fit side by side */
 /* ---------- short laptop screens: a smaller lede so it still fits ---------- */
 @media (min-width: 861px) and (max-height: 740px) {
   .portrait { width: 9.4rem; }
